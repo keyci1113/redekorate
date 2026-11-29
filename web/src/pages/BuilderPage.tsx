@@ -24,6 +24,7 @@ import { PrototypeEditor, newPrototype } from "../components/PrototypeEditor";
 import { rememberStudy } from "../lib/recent";
 import { canEdit } from "../lib/roles";
 import type { ProtoCtx } from "../blocks/PrototypeTaskEditor";
+import type { ProtoFlow } from "../blocks/prototype";
 
 import { t } from "../lib/i18n";
 export const studyUrl = (slug: string) => `${window.location.origin}/s/${slug}`;
@@ -62,7 +63,7 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
   const template = templateByKey(study.method);
   setContentLang(settings.language ?? getLang());   // los bloques nuevos se crean en el idioma del estudio
   const issues = useMemo(() => validateStudy(blocks, settings), [blocks, settings]);
-  const [protoEditor, setProtoEditor] = useState<{ id?: string } | null>(null);
+  const [protoEditor, setProtoEditor] = useState<{ id?: string; taskId?: string } | null>(null);
   const leftPane = usePaneWidth("builder-left", 288, 220, 520, "left");
   const rightPane = usePaneWidth("builder-right", 340, 280, 720, "right");
   const [showLeft, setShowLeft] = usePref("builder-show-left", true);
@@ -70,7 +71,7 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
   const prototypes = settings.prototypes ?? [];
   const protoCtx: ProtoCtx = {
     prototypes,
-    openEditor: (id) => setProtoEditor({ id }),
+    openEditor: (id, taskId) => setProtoEditor({ id, taskId }),
     create: () => { const p = newPrototype(prototypes.length + 1); setSettings((s) => ({ ...s, prototypes: [...(s.prototypes ?? []), p] })); return p.id; },
   };
   const issuesFor = (id: string) => issues.filter((i) => i.blockId === id);
@@ -304,7 +305,14 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
       <AddBlockPanel open={adding} onClose={() => setAdding(false)} onPick={(t) => insert(blockDef(t)!.create())} />
       {protoEditor && (
         <PrototypeEditor prototypes={prototypes} initialId={protoEditor.id} onClose={() => setProtoEditor(null)}
-          onChange={(ps) => setSettings((s) => ({ ...s, prototypes: ps }))} />
+          onChange={(ps) => setSettings((s) => ({ ...s, prototypes: ps }))}
+          task={(() => {
+            // Opened from a question: the flow edited here belongs to that question only.
+            const b = blocks.find((x) => x.id === protoEditor.taskId);
+            if (b?.type !== "prototype_task" || !b.prototypeId) return undefined;
+            return { prototypeId: b.prototypeId, title: b.title, flow: b.flow,
+              onFlow: (flow: ProtoFlow) => patch(b.id, { flow, startScreen: "", goalScreens: [], expectedPath: [], steps: [], goalClick: undefined }) };
+          })()} />
       )}
       <DesignModal open={designOpen} onClose={() => setDesignOpen(false)} settings={settings} onChange={setSettings} />
       <ChecklistModal open={checkOpen} onClose={() => setCheckOpen(false)} issues={issues} blocks={blocks}

@@ -1,4 +1,4 @@
-import type { FlowStep } from "./prototype";
+import type { FlowStep, ProtoFlow } from "./prototype";
 // Un estudio es una secuencia de bloques. Cada bloque puede tener imagen y lógica condicional.
 
 export interface Option { id: string; label: string; image?: string }
@@ -57,6 +57,7 @@ export interface PrototypeTaskBlock extends Base {
   goalScreens: string[]; expectedPath: string[]; allowGiveUp: boolean;
   steps?: FlowStep[]; goalClick?: FlowStep;   // interacciones requeridas y meta por interacción (prototipos HTML)
   startTap?: FlowStep;   // nunca se guarda: lo pone resolveTask cuando el flujo del prototipo empieza con un toque
+  flow?: ProtoFlow;      // this task's own flow (HTML): replaces the prototype's shared flow for this question only
 }
 
 export type Block =

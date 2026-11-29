@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flowToTask, isDirect, matchStep, resolveTask, stepsComplete, taskInstructions, type Prototype, type PrototypeTaskValue } from "./prototype";
+import { flowToTask, hasOwnFlow, isDirect, matchStep, protoForTask, resolveTask, stepsComplete, taskInstructions, type Prototype, type PrototypeTaskValue } from "./prototype";
 import type { PrototypeTaskBlock } from "./types";
 
 const proto = (flow?: Prototype["flow"]): Prototype => ({ id: "p", name: "P", device: "mobile", showHints: true, screens: [], kind: "html", flow });
@@ -75,6 +75,18 @@ describe("resolveTask", () => {
     const own = task({ goalScreens: ["h:X"] });
     expect(resolveTask(own, flowProto)).toBe(own);
     expect(resolveTask(task(), { ...flowProto, kind: "screens" })).toEqual(task());
+  });
+  it("uses the task's own flow over the shared one, so two tasks on one prototype can differ", () => {
+    const mine = task({ flow: { items: [{ id: "x", kind: "screen", screen: "h:Orders" }, { id: "y", kind: "tap", label: "Edit configuration" }], startId: "x", goalId: "y", instructions: "Edit it" } });
+    expect(resolveTask(mine, flowProto)).toMatchObject({ startScreen: "h:Orders", goalClick: { label: "Edit configuration" }, description: "Edit it" });
+    expect(resolveTask(task(), flowProto)).toMatchObject({ startScreen: "h:Home", goalClick: { label: "Order Checklist" } });
+    expect(taskInstructions("", protoForTask(mine, flowProto))).toBe("Edit it");
+    expect(flowProto.flow).toMatchObject({ instructions: "Find it" });   // the shared flow is untouched
+  });
+  it("treats an emptied own flow as the task's choice, not as a reason to inherit", () => {
+    const cleared = task({ flow: { items: [] } });
+    expect(hasOwnFlow(cleared)).toBe(true);
+    expect(resolveTask(cleared, flowProto).goalClick).toBeUndefined();
   });
 });
 

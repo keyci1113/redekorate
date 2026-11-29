@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, Flag, Loader2, Play, RotateCcw, Target } from "lucide-react";
 import type { PrototypeTaskBlock } from "./types";
 import type { Prototype, ProtoClick, ProtoStep, PrototypeTaskValue } from "./prototype";
-import { HTML_SANDBOX, asTrackerMsg, gotoScreen, htmlScreenId, isEmbedded, isHtml, isLink, matchStep, resolveTask, taskInstructions } from "./prototype";
+import { HTML_SANDBOX, asTrackerMsg, gotoScreen, htmlScreenId, isEmbedded, isHtml, isLink, matchStep, protoForTask, resolveTask, taskInstructions } from "./prototype";
 import { cx } from "../components/ui";
 
 import { t } from "../lib/i18n";
@@ -11,8 +11,8 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
   onChange: (v: unknown) => void; onAdvance?: (v: unknown) => void; preview?: boolean;
 }) {
   const task = resolveTask(block, proto);   // sin ajustes propios, la tarea sigue el flujo del prototipo
-  const instructions = taskInstructions(block.description, proto);
-  const flowOnly = taskInstructions("", proto);   // lo que el encabezado del bloque (su descripción) no muestra
+  const instructions = taskInstructions(block.description, protoForTask(block, proto));
+  const flowOnly = taskInstructions("", protoForTask(block, proto));   // what the block header (its description) does not show
   const [phase, setPhase] = useState<"intro" | "running" | "done">(value ? "done" : "intro");
   const [hist, setHist] = useState<string[]>([]);
   const [flash, setFlash] = useState(false);
