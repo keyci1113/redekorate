@@ -24,7 +24,7 @@ import { PrototypeEditor, newPrototype } from "../components/PrototypeEditor";
 import { rememberStudy } from "../lib/recent";
 import { canEdit } from "../lib/roles";
 import type { ProtoCtx } from "../blocks/PrototypeTaskEditor";
-import type { ProtoFlow } from "../blocks/prototype";
+import { adoptSharedFlows, type ProtoFlow } from "../blocks/prototype";
 
 import { t } from "../lib/i18n";
 export const studyUrl = (slug: string) => `${window.location.origin}/s/${slug}`;
@@ -40,8 +40,10 @@ export function BuilderPage() {
 
 function Builder({ initial, project, onStudy }: { initial: Study; project: Project; onStudy: (s: Study) => void }) {
   const [title, setTitle] = useState(initial.title);
-  const [blocks, setBlocks] = useState<Block[]>(initial.blocks);
-  const [settings, setSettings] = useState<StudySettings>(initial.settings as StudySettings);
+  // Each question owns its prototype flow: an older study's shared flow is copied into the questions that used it, once.
+  const [adopted] = useState(() => adoptSharedFlows(initial.blocks, (initial.settings as StudySettings).prototypes));
+  const [blocks, setBlocks] = useState<Block[]>(adopted.blocks);
+  const [settings, setSettings] = useState<StudySettings>(() => ({ ...(initial.settings as StudySettings), prototypes: adopted.prototypes }));
   const [selected, setSelected] = useState<string | null>(initial.blocks.find((b) => !isStructural(b))?.id ?? initial.blocks[0]?.id ?? null);
   const [panel, setPanel] = useState<"content" | "logic">("content");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -57,7 +59,7 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
   const nav = useNavigate();
   const [guideOpen, setGuideOpen] = useState(true);
   const [previewValue, setPreviewValue] = useState<Record<string, unknown>>({});
-  const first = useRef(true);
+  const first = useRef(!adopted.changed);   // a study whose shared flow was just handed to its questions saves right away
   const study = initial;
   useEffect(() => { rememberStudy({ id: study.id, title: study.title, method: study.method, project_id: project.id, project_name: project.name, where: "edit" }); }, [study.id, study.title, study.method, project.id, project.name]);
   const template = templateByKey(study.method);

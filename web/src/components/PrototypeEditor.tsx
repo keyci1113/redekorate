@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import { optimizeImage } from "../lib/image";
 import { uid, usePaneWidth, usePref } from "../lib/hooks";
 import type { FlowItem, Hotspot, ProtoFlow, Prototype, Screen } from "../blocks/prototype";
-import { HTML_SANDBOX, asTrackerMsg, flowToTask, gotoScreen, htmlScreenId, isEmbedded, isHtml, isLink, naturalSort, normalizeFlow, protoForTask } from "../blocks/prototype";
+import { HTML_SANDBOX, asTrackerMsg, flowToTask, gotoScreen, htmlScreenId, isEmbedded, isHtml, isLink, naturalSort, normalizeFlow } from "../blocks/prototype";
 import { Button, cx } from "./ui";
 import { PaneHandle, Toggle, useSortable } from "./editing";
 
@@ -66,12 +66,13 @@ export function PrototypeEditor({ prototypes, onChange, initialId, onClose, task
   }
 
   const setProto = (p: Partial<Prototype>) => onChange(prototypes.map((x) => (x.id === proto.id ? { ...x, ...p } : x)));
-  // The flow shown and edited: the question's own (a copy of the shared one until it is first edited) or the prototype's shared one.
-  const protoTasks = tasks.filter((x) => x.prototypeId === proto.id);
-  const taskScope = onTaskFlow ? protoTasks.find((x) => x.id === taskId) : undefined;
-  const view = taskScope ? protoForTask(taskScope, proto) : proto;
+  // The flow shown and edited belongs to one question: the picked one, else the first that uses this prototype. A question
+  // without steps starts empty, never with another question's. Only a prototype no question uses yet keeps a flow of its own.
+  const protoTasks = onTaskFlow ? tasks.filter((x) => x.prototypeId === proto.id) : [];
+  const taskScope = protoTasks.find((x) => x.id === taskId) ?? protoTasks[0];
+  const view = taskScope ? { ...proto, flow: taskScope.flow ?? { items: [] } } : proto;
   const setFlow = (flow: ProtoFlow) => (taskScope && onTaskFlow ? onTaskFlow(taskScope.id, flow) : setProto({ flow }));
-  const flowScope = { tasks: onTaskFlow ? protoTasks : [], value: taskScope?.id ?? "", onPick: setTaskId };
+  const flowScope = { tasks: protoTasks, value: taskScope?.id ?? "", onPick: setTaskId };
   const setScreens = (screens: Screen[]) => setProto({ screens });
   const setScreen = (id: string, p: Partial<Screen>) => setScreens(proto.screens.map((s) => (s.id === id ? { ...s, ...p } : s)));
   const removeScreen = (id: string) => {
@@ -644,6 +645,12 @@ function FlowEditor({ proto, onChange, recording, onRecord }: { proto: Prototype
   );
 }
 
+/** A copy of another question's flow with fresh step ids, so the two never share an item. */
+function copyFlow(f: ProtoFlow): ProtoFlow {
+  const ids = new Map(f.items.map((it) => [it.id, uid()]));
+  return { ...f, items: f.items.map((it) => ({ ...it, id: ids.get(it.id)! })), startId: f.startId && ids.get(f.startId), goalId: f.goalId && ids.get(f.goalId) };
+}
+
 /** El HTML corre en un iframe aislado; el script inyectado nos dice en qué pantalla está. */
 function HtmlCanvas({ proto, onScreen, onClick, recording }: { proto: Prototype; onScreen: (name: string, route?: string | null, trail?: string[]) => void; onClick?: (screen: string | null, label: string) => void; recording?: boolean }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -689,18 +696,28 @@ function HtmlHelp({ proto, scope, onFlow, recording, onRecord }: {
   return (
     <div className="space-y-4 text-sm text-ink-2">
       <p className="font-semibold text-ink">{t("Prototipo HTML")}</p>
-      {proto.screens.length > 0 && scope.tasks.length > 0 && (
-        <label className="block">
-          <span className="mb-1 block text-[13px] font-medium text-ink">{t("Flujo de")}</span>
-          <select className="field text-[13px]" value={scope.value} onChange={(e) => scope.onPick(e.target.value)}>
-            <option value="">{t("Flujo compartido (preguntas sin flujo propio)")}</option>
-            {scope.tasks.map((x, i) => <option key={x.id} value={x.id}>{x.title.trim() || t("Tarea {a}", { a: i + 1 })}{x.flow ? ` · ${t("propio")}` : ""}</option>)}
-          </select>
-          <span className={cx("mt-1.5 block rounded-lg px-3 py-2 text-[12px]", scope.value ? "bg-accent-soft text-accent-ink" : "bg-paper")}>
-            {scope.value ? t("Los cambios solo aplican a esta pregunta.") : t("Flujo compartido: lo usan las preguntas que no tienen flujo propio.")}
-          </span>
-        </label>
-      )}
+      {proto.screens.length > 0 && scope.tasks.length > 0 && (() => {
+        const name = (x: FlowTask) => x.title.trim() || t("Tarea {a}", { a: scope.tasks.indexOf(x) + 1 });
+        const others = scope.tasks.filter((x) => x.id !== scope.value && normalizeFlow(x.flow).items.length > 0);
+        return (
+          <div className="space-y-2">
+            <label className="block">
+              <span className="mb-1 block text-[13px] font-medium text-ink">{t("Pasos de la pregunta")}</span>
+              <select className="field text-[13px]" value={scope.value} onChange={(e) => scope.onPick(e.target.value)}>
+                {scope.tasks.map((x) => { const n = normalizeFlow(x.flow).items.length; return <option key={x.id} value={x.id}>{name(x)} · {n ? t("{a} pasos", { a: n }) : t("sin pasos")}</option>; })}
+              </select>
+            </label>
+            <p className="rounded-lg bg-accent-soft px-3 py-2 text-[12px] text-accent-ink">{t("Cada pregunta tiene sus propios pasos sobre el mismo HTML. Los cambios solo aplican a esta pregunta.")}</p>
+            {others.length > 0 && (
+              <select className="field h-8 py-0 text-[12px]" value="" aria-label={t("Copiar pasos de otra pregunta")}
+                onChange={(e) => { const src = others.find((x) => x.id === e.target.value); if (src) onFlow(copyFlow(normalizeFlow(src.flow))); }}>
+                <option value="">{t("Copiar pasos de otra pregunta…")}</option>
+                {others.map((x) => <option key={x.id} value={x.id}>{name(x)}</option>)}
+              </select>
+            )}
+          </div>
+        );
+      })()}
       {proto.screens.length > 0 && <FlowEditor proto={proto} onChange={onFlow} recording={recording} onRecord={onRecord} />}
       <p className="text-[13px]">{t("Navégalo como un participante: cada pantalla y cada clic quedan registrados.")}</p>
       <div>

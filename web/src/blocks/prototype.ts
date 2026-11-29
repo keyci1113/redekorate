@@ -136,6 +136,24 @@ export function protoForTask<P extends Prototype | undefined>(block: Pick<Protot
   return proto && block.flow ? { ...proto, flow: block.flow } : proto;
 }
 
+/**
+ * Every question owns its flow: a small state machine of screens (states) and taps (transitions) with a start and a goal.
+ * Studies made before that kept one flow on the prototype that every question without its own inherited, so editing one
+ * question's steps showed up in the others. This copies that shared flow into each question that relied on it (what those
+ * questions already ran, so participants see no change) and removes it from the prototype. Pure; `changed` says whether to save.
+ */
+export function adoptSharedFlows<B extends { id: string; type: string }>(blocks: B[], prototypes: Prototype[] | undefined): { blocks: B[]; prototypes: Prototype[] | undefined; changed: boolean } {
+  const shared = new Map((prototypes ?? []).filter((p) => isHtml(p) && p.flow).map((p) => [p.id, normalizeFlow(p.flow)]));
+  if (!shared.size) return { blocks, prototypes, changed: false };
+  const out = blocks.map((b) => {
+    if (b.type !== "prototype_task") return b;
+    const t = b as unknown as PrototypeTaskBlock, f = shared.get(t.prototypeId);
+    if (!f || hasOwnFlow(t)) return b;
+    return { ...b, flow: structuredClone(f) };
+  });
+  return { blocks: out, prototypes: prototypes!.map((p) => (shared.has(p.id) ? { ...p, flow: undefined } : p)), changed: true };
+}
+
 /** La tarea tal como se ejecuta: su flujo propio, sus valores propios o, si no tiene, el flujo compartido del prototipo (solo HTML). */
 export function resolveTask(block: PrototypeTaskBlock, proto: Prototype | undefined): PrototypeTaskBlock {
   if (!isHtml(proto) || (!block.flow && hasOwnFlow(block))) return block;
