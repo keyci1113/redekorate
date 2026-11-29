@@ -75,6 +75,8 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
     create: () => { const p = newPrototype(prototypes.length + 1); setSettings((s) => ({ ...s, prototypes: [...(s.prototypes ?? []), p] })); return p.id; },
   };
   const issuesFor = (id: string) => issues.filter((i) => i.blockId === id);
+  // The top-bar Prototypes button opens on the selected question's flow when a prototype task is selected.
+  const openPrototypes = () => setProtoEditor(current?.type === "prototype_task" && current.prototypeId ? { id: current.prototypeId, taskId: current.id } : {});
 
   // Autoguardado con debounce
   useEffect(() => {
@@ -146,7 +148,7 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
             className={cx("focus-ring rounded-md p-1.5", showRight ? "bg-surface text-ink shadow-sm" : "text-ink-3 hover:text-ink")}><PanelRight size={14} /></button>
         </div>
         {/* Each secondary action shows inline from its breakpoint up and sits in the ⋯ menu below it. */}
-        <Button size="sm" variant="ghost" className="shrink-0 max-2xl:hidden" icon={<Smartphone size={15} />} onClick={() => setProtoEditor({})}>{t("Prototipos")}{prototypes.length ? ` · ${prototypes.length}` : ""}</Button>
+        <Button size="sm" variant="ghost" className="shrink-0 max-2xl:hidden" icon={<Smartphone size={15} />} onClick={openPrototypes}>{t("Prototipos")}{prototypes.length ? ` · ${prototypes.length}` : ""}</Button>
         <Button size="sm" variant="ghost" className="shrink-0 max-xl:hidden" icon={<Palette size={15} />} onClick={() => setDesignOpen(true)}>{t("Diseño")}</Button>
         <Button size="sm" variant="ghost" className="shrink-0 max-xl:hidden" icon={<Eye size={15} />} onClick={tryIt}>{t("Probar")}</Button>
         <Button size="sm" variant="ghost" className="shrink-0 max-2xl:hidden" icon={<BarChart3 size={15} />} onClick={() => nav(`/studies/${study.id}/results`)}>{t("Resultados")}</Button>
@@ -162,7 +164,7 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
             <button {...props} aria-label={t("Más acciones")} title={t("Más acciones")} className="focus-ring flex h-8 w-8 items-center justify-center rounded-lg text-ink-2 hover:bg-ink/5 hover:text-ink"><MoreHorizontal size={17} /></button>
           )}>
             {(close) => <>
-              <span className="contents 2xl:hidden"><MenuItem onSelect={() => { close(); setProtoEditor({}); }}><Smartphone size={15} aria-hidden /> {t("Prototipos")}{prototypes.length ? ` · ${prototypes.length}` : ""}</MenuItem></span>
+              <span className="contents 2xl:hidden"><MenuItem onSelect={() => { close(); openPrototypes(); }}><Smartphone size={15} aria-hidden /> {t("Prototipos")}{prototypes.length ? ` · ${prototypes.length}` : ""}</MenuItem></span>
               <span className="contents xl:hidden"><MenuItem onSelect={() => { close(); setDesignOpen(true); }}><Palette size={15} aria-hidden /> {t("Diseño")}</MenuItem></span>
               <span className="contents xl:hidden"><MenuItem onSelect={() => { close(); tryIt(); }}><Eye size={15} aria-hidden /> {t("Probar")}</MenuItem></span>
               <span className="contents 2xl:hidden"><MenuItem onSelect={() => { close(false); nav(`/studies/${study.id}/results`); }}><BarChart3 size={15} aria-hidden /> {t("Resultados")}</MenuItem></span>
@@ -306,13 +308,9 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
       {protoEditor && (
         <PrototypeEditor prototypes={prototypes} initialId={protoEditor.id} onClose={() => setProtoEditor(null)}
           onChange={(ps) => setSettings((s) => ({ ...s, prototypes: ps }))}
-          task={(() => {
-            // Opened from a question: the flow edited here belongs to that question only.
-            const b = blocks.find((x) => x.id === protoEditor.taskId);
-            if (b?.type !== "prototype_task" || !b.prototypeId) return undefined;
-            return { prototypeId: b.prototypeId, title: b.title, flow: b.flow,
-              onFlow: (flow: ProtoFlow) => patch(b.id, { flow, startScreen: "", goalScreens: [], expectedPath: [], steps: [], goalClick: undefined }) };
-          })()} />
+          tasks={blocks.flatMap((b) => (b.type === "prototype_task" && b.prototypeId ? [{ id: b.id, title: b.title, prototypeId: b.prototypeId, flow: b.flow }] : []))}
+          initialTaskId={protoEditor.taskId}
+          onTaskFlow={(id, flow: ProtoFlow) => patch(id, { flow, startScreen: "", goalScreens: [], expectedPath: [], steps: [], goalClick: undefined })} />
       )}
       <DesignModal open={designOpen} onClose={() => setDesignOpen(false)} settings={settings} onChange={setSettings} />
       <ChecklistModal open={checkOpen} onClose={() => setCheckOpen(false)} issues={issues} blocks={blocks}
