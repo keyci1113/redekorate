@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flowToTask, hasOwnFlow, isDirect, matchStep, protoForTask, resolveTask, stepsComplete, taskInstructions, type Prototype, type PrototypeTaskValue } from "./prototype";
+import { adoptSharedFlows, flowToTask, hasOwnFlow, isDirect, matchStep, protoForTask, resolveTask, stepsComplete, taskInstructions, type Prototype, type PrototypeTaskValue } from "./prototype";
 import type { PrototypeTaskBlock } from "./types";
 
 const proto = (flow?: Prototype["flow"]): Prototype => ({ id: "p", name: "P", device: "mobile", showHints: true, screens: [], kind: "html", flow });
@@ -61,6 +61,31 @@ describe("stepsComplete", () => {
     expect(stepsComplete(val(), [])).toBe(true);
     expect(stepsComplete(val([{ i: 0, t: 10 }]), [{ label: "a" }, { label: "b" }])).toBe(false);
     expect(stepsComplete(val([{ i: 0, t: 10 }, { i: 1, t: 20 }]), [{ label: "a" }, { label: "b" }])).toBe(true);
+  });
+});
+
+describe("adoptSharedFlows", () => {
+  const T = (id: string, over: Record<string, unknown> = {}) => ({ id, type: "prototype_task", title: id, prototypeId: "p", startScreen: "", goalScreens: [], expectedPath: [], allowGiveUp: true, ...over }) as unknown as PrototypeTaskBlock;
+  const shared = { items: [{ id: "a", kind: "screen" as const, screen: "h:Home" }, { id: "b", kind: "tap" as const, label: "Order Checklist" }], startId: "a", goalId: "b" };
+  const own = { items: [{ id: "x", kind: "tap" as const, label: "Link customer" }], goalId: "x" };
+  it("hands the shared flow to each question that relied on it, keeps own flows, and drops it from the prototype", () => {
+    const r = adoptSharedFlows([T("t1"), T("t2", { flow: own }), { id: "q", type: "choice" }], [proto(shared)]);
+    expect(r.changed).toBe(true);
+    expect((r.blocks[0] as PrototypeTaskBlock).flow).toEqual(shared);
+    expect((r.blocks[1] as PrototypeTaskBlock).flow).toBe(own);
+    expect(r.prototypes?.[0].flow).toBeUndefined();
+    // Each question now runs exactly what it ran before.
+    expect(resolveTask(r.blocks[0] as PrototypeTaskBlock, r.prototypes![0]).goalClick).toEqual({ label: "Order Checklist" });
+    expect(resolveTask(r.blocks[1] as PrototypeTaskBlock, r.prototypes![0]).goalClick).toEqual({ label: "Link customer" });
+  });
+  it("gives every question its own copy: editing one never reaches another", () => {
+    const r = adoptSharedFlows([T("t1"), T("t2")], [proto(shared)]);
+    (r.blocks[0] as PrototypeTaskBlock).flow!.items.push({ id: "c", kind: "tap", label: "Extra" });
+    expect((r.blocks[1] as PrototypeTaskBlock).flow!.items).toHaveLength(2);
+  });
+  it("leaves studies without a shared flow alone", () => {
+    const blocks = [T("t1")], prototypes = [proto()];
+    expect(adoptSharedFlows(blocks, prototypes)).toEqual({ blocks, prototypes, changed: false });
   });
 });
 

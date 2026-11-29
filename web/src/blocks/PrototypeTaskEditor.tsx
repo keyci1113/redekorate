@@ -80,9 +80,9 @@ export function PrototypeTaskEditor({ block, set, ctx }: { block: PrototypeTaskB
               {!shown.goalScreens.length && !shown.goalClick && <span className="text-ink-3">{t("Sin meta: el participante toca \"Terminé la tarea\".")}</span>}
             </div>
           ) : null}
-          <p className="mt-1.5 text-[12px] text-ink-3">{block.flow ? t("Este flujo es solo de esta pregunta.") : t("Usa el flujo compartido del prototipo. Si lo editas desde aquí, esta pregunta tendrá su propio flujo.")}</p>
+          <p className="mt-1.5 text-[12px] text-ink-3">{block.flow || !proto.flow ? t("Este flujo es solo de esta pregunta.") : t("Usa el flujo compartido del prototipo. Si lo editas desde aquí, esta pregunta tendrá su propio flujo.")}</p>
           <Button size="sm" variant="ghost" className="mt-2" icon={<Pencil size={13} />} onClick={() => ctx.openEditor(proto.id, block.id)}>{flow ? t("Editar flujo") : t("Definir flujo")}</Button>
-          {own && <button type="button" onClick={followFlow} className="ml-2 text-[12px] font-medium text-accent hover:underline">{t("Volver al flujo del prototipo")}</button>}
+          {own && proto.flow && <button type="button" onClick={followFlow} className="ml-2 text-[12px] font-medium text-accent hover:underline">{t("Volver al flujo del prototipo")}</button>}
         </Field>
       )}
       {proto && html && proto.html && screens.length === 0 && (
