@@ -26,12 +26,14 @@ function imageSize(file: File): Promise<{ width: number; height: number }> {
 }
 
 /** Editor a pantalla completa: pantallas + zonas clicables + modo probar. */
-/** Opened from a question: the flow belongs to that question, so the same prototype can have a different flow per task. */
-export interface TaskFlowScope { prototypeId: string; title: string; flow?: ProtoFlow; onFlow: (f: ProtoFlow) => void }
+/** A question that runs a prototype. Each one can have its own flow, so one prototype can serve several tasks. */
+export interface FlowTask { id: string; title: string; prototypeId: string; flow?: ProtoFlow }
 
-export function PrototypeEditor({ prototypes, onChange, initialId, onClose, task }: {
-  prototypes: Prototype[]; onChange: (p: Prototype[]) => void; initialId?: string; onClose: () => void; task?: TaskFlowScope;
+export function PrototypeEditor({ prototypes, onChange, initialId, onClose, tasks = [], initialTaskId, onTaskFlow }: {
+  prototypes: Prototype[]; onChange: (p: Prototype[]) => void; initialId?: string; onClose: () => void;
+  tasks?: FlowTask[]; initialTaskId?: string; onTaskFlow?: (taskId: string, flow: ProtoFlow) => void;
 }) {
+  const [taskId, setTaskId] = useState(initialTaskId ?? "");
   const [protoId, setProtoId] = useState(initialId || prototypes[0]?.id || "");
   const proto = prototypes.find((p) => p.id === protoId) ?? prototypes[0];
   const [screenId, setScreenId] = useState(proto?.screens[0]?.id ?? "");
@@ -65,9 +67,11 @@ export function PrototypeEditor({ prototypes, onChange, initialId, onClose, task
 
   const setProto = (p: Partial<Prototype>) => onChange(prototypes.map((x) => (x.id === proto.id ? { ...x, ...p } : x)));
   // The flow shown and edited: the question's own (a copy of the shared one until it is first edited) or the prototype's shared one.
-  const taskScope = task && task.prototypeId === proto.id ? task : undefined;
+  const protoTasks = tasks.filter((x) => x.prototypeId === proto.id);
+  const taskScope = onTaskFlow ? protoTasks.find((x) => x.id === taskId) : undefined;
   const view = taskScope ? protoForTask(taskScope, proto) : proto;
-  const setFlow = (flow: ProtoFlow) => (taskScope ? taskScope.onFlow(flow) : setProto({ flow }));
+  const setFlow = (flow: ProtoFlow) => (taskScope && onTaskFlow ? onTaskFlow(taskScope.id, flow) : setProto({ flow }));
+  const flowScope = { tasks: onTaskFlow ? protoTasks : [], value: taskScope?.id ?? "", onPick: setTaskId };
   const setScreens = (screens: Screen[]) => setProto({ screens });
   const setScreen = (id: string, p: Partial<Screen>) => setScreens(proto.screens.map((s) => (s.id === id ? { ...s, ...p } : s)));
   const removeScreen = (id: string) => {
@@ -210,7 +214,7 @@ export function PrototypeEditor({ prototypes, onChange, initialId, onClose, task
         {/* Lienzo */}
         <section className="min-w-0 flex-1 overflow-auto bg-[radial-gradient(#E7E2F0_1px,transparent_1px)] [background-size:18px_18px] p-8">
           {html ? (
-            <HtmlCanvas proto={view} recording={recording} onScreen={(name, route, trail) => {
+            <HtmlCanvas key={taskScope?.id ?? "shared"} proto={view} recording={recording} onScreen={(name, route, trail) => {
               const id = htmlScreenId(name);
               const cur = proto.screens.find((s) => s.id === id);
               if (!cur) setScreens([...proto.screens, { id, name, image: "", hotspots: [], ...(route ? { route } : {}), ...(trail?.length ? { trail } : {}) }]);
@@ -264,7 +268,7 @@ export function PrototypeEditor({ prototypes, onChange, initialId, onClose, task
         {/* Propiedades */}
         {showRight && <aside className="shrink-0 overflow-y-auto border-l border-line bg-surface p-5" style={{ width: rightPane.width }}>
           {html ? (
-            <HtmlHelp proto={view} scope={taskScope?.title ?? null} onFlow={setFlow} recording={recording} onRecord={setRecording} />
+            <HtmlHelp proto={view} scope={flowScope} onFlow={setFlow} recording={recording} onRecord={setRecording} />
           ) : link ? (
             <LinkHelp />
           ) : play ? (
@@ -677,15 +681,26 @@ function HtmlCanvas({ proto, onScreen, onClick, recording }: { proto: Prototype;
 
 const CLAUDE_PROMPT = "Agrega el atributo data-screen=\"Nombre de la pantalla\" al contenedor principal de cada pantalla o vista de este prototipo, incluidas las pestañas y subvistas (por ejemplo data-screen=\"Carrito\" o data-screen=\"Oportunidad · Checklist\"), con nombres cortos y únicos. Haz que cada pantalla se pueda abrir directamente con la URL (#nombre-de-la-pantalla), sin pasar por el login. Entrégamelo como un solo archivo .html que funcione sin servidor.";
 
-/** scope: the question whose own flow is being edited, or null for the prototype's shared flow. */
-function HtmlHelp({ proto, scope, onFlow, recording, onRecord }: { proto: Prototype; scope: string | null; onFlow: (f: ProtoFlow) => void; recording: boolean; onRecord: (v: boolean) => void }) {
+/** scope: which flow is edited, the shared one ("") or one question's own; the picker lists the questions using this prototype. */
+function HtmlHelp({ proto, scope, onFlow, recording, onRecord }: {
+  proto: Prototype; scope: { tasks: FlowTask[]; value: string; onPick: (id: string) => void }; onFlow: (f: ProtoFlow) => void; recording: boolean; onRecord: (v: boolean) => void;
+}) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-4 text-sm text-ink-2">
       <p className="font-semibold text-ink">{t("Prototipo HTML")}</p>
-      {proto.screens.length > 0 && (scope !== null
-        ? <p className="rounded-lg bg-accent-soft px-3 py-2 text-[12px] text-accent-ink">{t("Flujo de la pregunta")} <b>{scope.trim() || t("sin título")}</b>. {t("Los cambios solo aplican a esta pregunta.")}</p>
-        : <p className="rounded-lg bg-paper px-3 py-2 text-[12px]">{t("Flujo compartido: lo usan las preguntas que no tienen flujo propio.")}</p>)}
+      {proto.screens.length > 0 && scope.tasks.length > 0 && (
+        <label className="block">
+          <span className="mb-1 block text-[13px] font-medium text-ink">{t("Flujo de")}</span>
+          <select className="field text-[13px]" value={scope.value} onChange={(e) => scope.onPick(e.target.value)}>
+            <option value="">{t("Flujo compartido (preguntas sin flujo propio)")}</option>
+            {scope.tasks.map((x, i) => <option key={x.id} value={x.id}>{x.title.trim() || t("Tarea {a}", { a: i + 1 })}{x.flow ? ` · ${t("propio")}` : ""}</option>)}
+          </select>
+          <span className={cx("mt-1.5 block rounded-lg px-3 py-2 text-[12px]", scope.value ? "bg-accent-soft text-accent-ink" : "bg-paper")}>
+            {scope.value ? t("Los cambios solo aplican a esta pregunta.") : t("Flujo compartido: lo usan las preguntas que no tienen flujo propio.")}
+          </span>
+        </label>
+      )}
       {proto.screens.length > 0 && <FlowEditor proto={proto} onChange={onFlow} recording={recording} onRecord={onRecord} />}
       <p className="text-[13px]">{t("Navégalo como un participante: cada pantalla y cada clic quedan registrados.")}</p>
       <div>

@@ -92,10 +92,10 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
   }
   const cur = proto.screens.find((s) => s.id === hist[hist.length - 1]);
   const mobile = proto.device === "mobile";
-  // El marco se ajusta al espacio disponible: el teléfono (390×844) o la pantalla de escritorio (16:10)
-  // siempre caben completos; las pantallas más largas se desplazan dentro del marco.
-  const bare = mobile && avail.w < 440;   // en un teléfono real: pantalla completa, sin marco
-  const frame = bare ? { width: avail.w, height: avail.h } : mobile
+  // The frame fits the space available: the phone (390×844) always fits whole. On desktop an HTML or link prototype is a
+  // live page, so it fills the whole area under the task bar; image screens keep 16:10 and longer ones scroll inside.
+  const bare = mobile && avail.w < 440;   // on a real phone: full screen, no frame
+  const frame = bare || (!mobile && embedded) ? { width: avail.w, height: avail.h } : mobile
     ? (() => { const w = Math.min(390, avail.w, (avail.h - 16) * 390 / 844); return { width: w, height: w * 844 / 390 }; })()
     : (() => { const w = Math.min(1280, avail.w, avail.h * 1.6); return { width: w, height: Math.min(avail.h, w / 1.6) }; })();
 
@@ -194,7 +194,7 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
       )}
 
       {/* Prototipo */}
-      <div ref={area} className={cx("flex min-h-0 flex-1 items-center justify-center", bare ? "p-0" : "p-3 sm:p-6")}>
+      <div ref={area} className={cx("flex min-h-0 flex-1 items-center justify-center", bare ? "p-0" : !mobile && embedded ? "p-2" : "p-3 sm:p-6")}>
         <div ref={scroller}
           className={cx("relative overscroll-contain bg-white shadow-2xl", embedded ? "overflow-hidden" : "overflow-y-auto", bare ? "" : mobile ? "rounded-[2rem] ring-8 ring-black" : "rounded-lg")}
           style={frame}>
