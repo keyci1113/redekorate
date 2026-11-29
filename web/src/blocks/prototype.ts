@@ -125,13 +125,21 @@ export function isDirect(v: PrototypeTaskValue, expected: string[]) {
 /** Orden natural por nombre de archivo: "02 Login" antes de "10 Home" */
 export const naturalSort = (a: string, b: string) => a.localeCompare(b, "es", { numeric: true, sensitivity: "base" });
 
-/** ¿La tarea definió meta, ruta, inicio o interacciones propias? Si no, sigue el flujo del prototipo. */
-export const hasOwnFlow = (b: PrototypeTaskBlock) => !!(b.goalScreens.length || b.goalClick || b.steps?.length || b.expectedPath.length || b.startScreen);
+/** Does the task have its own flow (or its own goal, path, start or taps)? If not, it follows the prototype's shared flow. */
+export const hasOwnFlow = (b: PrototypeTaskBlock) => !!(b.flow || b.goalScreens.length || b.goalClick || b.steps?.length || b.expectedPath.length || b.startScreen);
 
-/** La tarea tal como se ejecuta: sus propios valores o, si no tiene, los del flujo del prototipo (solo HTML). */
+/**
+ * The prototype as one task sees it: the task's own flow replaces the shared one. Several tasks can use the same
+ * prototype, and the flow edited from one question only applies to that question.
+ */
+export function protoForTask<P extends Prototype | undefined>(block: Pick<PrototypeTaskBlock, "flow">, proto: P): P {
+  return proto && block.flow ? { ...proto, flow: block.flow } : proto;
+}
+
+/** La tarea tal como se ejecuta: su flujo propio, sus valores propios o, si no tiene, el flujo compartido del prototipo (solo HTML). */
 export function resolveTask(block: PrototypeTaskBlock, proto: Prototype | undefined): PrototypeTaskBlock {
-  if (!isHtml(proto) || hasOwnFlow(block)) return block;
-  const f = flowToTask(proto);
+  if (!isHtml(proto) || (!block.flow && hasOwnFlow(block))) return block;
+  const f = flowToTask(protoForTask(block, proto));
   if (!f) return block;
   return { ...block, startScreen: f.startScreen, startTap: f.startTap, goalScreens: f.goalScreens, expectedPath: f.expectedPath, steps: f.steps, goalClick: f.goalClick, description: block.description || f.description || "" };
 }

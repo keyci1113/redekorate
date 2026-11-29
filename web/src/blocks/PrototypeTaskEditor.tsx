@@ -1,12 +1,13 @@
 import { ArrowRight, Check, FileCode2, Flag, MousePointerClick, Pencil, Plus, Smartphone, Target, Undo2, X } from "lucide-react";
 import type { PrototypeTaskBlock } from "./types";
 import type { Prototype, Screen } from "./prototype";
-import { flowToTask, hasOwnFlow, isHtml, isLink, resolveTask } from "./prototype";
+import { flowToTask, hasOwnFlow, isHtml, isLink, protoForTask, resolveTask } from "./prototype";
 import { Button, Field, cx } from "../components/ui";
 import { Tip, Toggle } from "../components/editing";
 
 import { t } from "../lib/i18n";
-export interface ProtoCtx { prototypes: Prototype[]; openEditor: (id?: string) => void; create: () => string }
+/** openEditor with a taskId edits that task's own flow; without one, the prototype's shared flow. */
+export interface ProtoCtx { prototypes: Prototype[]; openEditor: (id?: string, taskId?: string) => void; create: () => string }
 
 function ScreenGrid({ screens, selected, onPick, badge }: { screens: Screen[]; selected: string[]; onPick: (id: string) => void; badge?: (id: string) => string | null }) {
   return (
@@ -33,10 +34,10 @@ export function PrototypeTaskEditor({ block, set, ctx }: { block: PrototypeTaskB
   const name = (id: string) => screens.find((s) => s.id === id)?.name ?? "?";
   const html = isHtml(proto);
   const link = isLink(proto);
-  const flow = flowToTask(proto);
+  const flow = flowToTask(protoForTask(block, proto));
   const own = hasOwnFlow(block);
   const shown = resolveTask(block, proto);   // lo que verá el participante: propio o heredado del flujo
-  const followFlow = () => set({ startScreen: "", goalScreens: [], expectedPath: [], steps: [], goalClick: undefined });
+  const followFlow = () => set({ flow: undefined, startScreen: "", goalScreens: [], expectedPath: [], steps: [], goalClick: undefined });
   const n = (i: number) => (html ? i - 1 : i);   // en HTML no hay paso "pantalla inicial"
 
   return (
@@ -54,12 +55,12 @@ export function PrototypeTaskEditor({ block, set, ctx }: { block: PrototypeTaskB
               const next = ctx.prototypes.find((p) => p.id === e.target.value);
               const f = flowToTask(next);
               // Sin valores propios: la tarea hereda el flujo del prototipo y sigue sus cambios. Solo se copia la descripción.
-              set({ prototypeId: e.target.value, startScreen: "", goalScreens: [], expectedPath: [], steps: [], goalClick: undefined, ...(f?.description && !block.description ? { description: f.description } : {}) });
+              set({ prototypeId: e.target.value, flow: undefined, startScreen: "", goalScreens: [], expectedPath: [], steps: [], goalClick: undefined, ...(f?.description && !block.description ? { description: f.description } : {}) });
             }}>
               <option value="">{t("Elige un prototipo…")}</option>
               {ctx.prototypes.map((p) => <option key={p.id} value={p.id}>{p.name} · {isLink(p) ? p.link?.host ?? t("link") : `${p.screens.length} ${t("pantallas")}`}</option>)}
             </select>
-            <Button icon={<Pencil size={14} />} onClick={() => ctx.openEditor(block.prototypeId || undefined)}>{t("Editar")}</Button>
+            <Button icon={<Pencil size={14} />} onClick={() => ctx.openEditor(block.prototypeId || undefined, block.prototypeId ? block.id : undefined)}>{t("Editar")}</Button>
           </div>
         )}
       </Field>
@@ -79,7 +80,8 @@ export function PrototypeTaskEditor({ block, set, ctx }: { block: PrototypeTaskB
               {!shown.goalScreens.length && !shown.goalClick && <span className="text-ink-3">{t("Sin meta: el participante toca \"Terminé la tarea\".")}</span>}
             </div>
           ) : null}
-          <Button size="sm" variant="ghost" className="mt-2" icon={<Pencil size={13} />} onClick={() => ctx.openEditor(proto.id)}>{flow ? t("Editar flujo") : t("Definir flujo")}</Button>
+          <p className="mt-1.5 text-[12px] text-ink-3">{block.flow ? t("Este flujo es solo de esta pregunta.") : t("Usa el flujo compartido del prototipo. Si lo editas desde aquí, esta pregunta tendrá su propio flujo.")}</p>
+          <Button size="sm" variant="ghost" className="mt-2" icon={<Pencil size={13} />} onClick={() => ctx.openEditor(proto.id, block.id)}>{flow ? t("Editar flujo") : t("Definir flujo")}</Button>
           {own && <button type="button" onClick={followFlow} className="ml-2 text-[12px] font-medium text-accent hover:underline">{t("Volver al flujo del prototipo")}</button>}
         </Field>
       )}
