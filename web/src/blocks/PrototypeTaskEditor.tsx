@@ -129,7 +129,8 @@ export function PrototypeTaskEditor({ block, set, ctx }: { block: PrototypeTaskB
         </Field>
       </>}
 
-      <div className="border-t border-line pt-3">
+      <div className="space-y-3 border-t border-line pt-3">
+        <Toggle label={t("Permitir \"Intentar de nuevo\"")} hint={t("Al terminar, el participante puede repetir la tarea. El nuevo intento reemplaza el resultado; los resultados muestran quién repitió.")} checked={!!block.allowRetry} onChange={(v) => set({ allowRetry: v })} />
         <Toggle label={t("Permitir \"No puedo completarla\"")} hint={t("Recomendado: un abandono también es un dato valioso")} checked={block.allowGiveUp} onChange={(v) => set({ allowGiveUp: v })} />
       </div>
     </div>

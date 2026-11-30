@@ -14,7 +14,8 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
   const instructions = taskInstructions(block.description, protoForTask(block, proto));
   const flowOnly = taskInstructions("", protoForTask(block, proto));   // what the block header (its description) does not show
   const [phase, setPhase] = useState<"intro" | "running" | "done">(value ? "done" : "intro");
-  const revisit = useRef(!!value);   // opened with a result already: the participant came back to it, nothing advances on its own
+  const revisit = useRef(!!value);
+  const attempts = useRef(value?.attempts ?? 1);   // runs of this task so far; "Try again" adds one   // opened with a result already: the participant came back to it, nothing advances on its own
   const [hist, setHist] = useState<string[]>([]);
   const [flash, setFlash] = useState(false);
   const [showTask, setShowTask] = useState(true);
@@ -112,9 +113,10 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
   const finish = (outcome: PrototypeTaskValue["outcome"], claimed = false, reached?: number) => {
     // The route the answer is measured against: the one whose goal was reached, else the one the participant got furthest on.
     const k = reached ?? routes.reduce((best, _, i) => ((stepsDone.current[i]?.done.length ?? 0) > (stepsDone.current[best]?.done.length ?? 0) ? i : best), 0);
-    const v: PrototypeTaskValue = { outcome, path: path.current, clicks: clicks.current, ms: Math.round(performance.now() - start.current), ...(routes[k]?.steps.length ? { steps: stepsDone.current[k]?.done ?? [] } : {}), ...(claimed ? { claimed: true } : {}), ...(routes.length > 1 ? { route: k } : {}) };
+    const v: PrototypeTaskValue = { outcome, path: path.current, clicks: clicks.current, ms: Math.round(performance.now() - start.current), ...(routes[k]?.steps.length ? { steps: stepsDone.current[k]?.done ?? [] } : {}), ...(claimed ? { claimed: true } : {}), ...(routes.length > 1 ? { route: k } : {}), ...(attempts.current > 1 ? { attempts: attempts.current } : {}) };
     onChange(v); setPhase("done");
-    if (!preview) setTimeout(() => onAdvance?.(v), outcome === "success" ? 1100 : 300);
+    // With retries allowed the participant chooses (Try again / Continue), so nothing advances on its own.
+    if (!preview && !block.allowRetry) setTimeout(() => onAdvance?.(v), outcome === "success" ? 1100 : 300);
   };
   finishRef.current = finish;
   // En HTML sin pantalla meta, el participante indica cuándo terminó
@@ -160,7 +162,21 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
       <div className="rounded-2xl border border-line bg-surface p-8 text-center">
         {ok ? <CheckCircle2 size={40} className="mx-auto text-good" /> : <Flag size={36} className="mx-auto text-ink-3" />}
         <p className="mt-3 text-lg font-semibold">{ok ? t("¡Tarea completada!") : t("Gracias, registramos que no pudiste completarla.")}</p>
-        <p className="mt-1 text-sm text-ink-2">{preview ? t("Vista previa: así terminará la tarea.") : revisit.current ? t("Ya hiciste esta tarea. Toca Siguiente para continuar.") : t("Continuamos en un momento…")}</p>
+        <p className="mt-1 text-sm text-ink-2">{preview ? t("Vista previa: así terminará la tarea.") : block.allowRetry ? t("Puedes intentarlo de nuevo o continuar.") : revisit.current ? t("Ya hiciste esta tarea. Toca Siguiente para continuar.") : t("Continuamos en un momento…")}</p>
+        {!preview && block.allowRetry && (
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => { attempts.current += 1; onChange(undefined); begin(); }}
+              className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-[15px] font-medium text-ink hover:border-accent hover:text-accent-ink">
+              <RotateCcw size={15} aria-hidden /> {t("Intentar de nuevo")}
+            </button>
+            {/* Back on a finished task the page shows its own Next, so Continue would be a second way forward. */}
+            {!revisit.current && value && (
+              <button type="button" onClick={() => onAdvance?.(value)} className="focus-ring inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-[15px] font-medium text-on-accent">
+                {t("Continuar")}
+              </button>
+            )}
+          </div>
+        )}
         {preview && <button onClick={() => { onChange(undefined); setPhase("intro"); }} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent"><RotateCcw size={14} /> {t("Repetir")}</button>}
       </div>
     );

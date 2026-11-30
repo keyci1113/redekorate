@@ -24,6 +24,7 @@ export function PrototypeResult({ block: raw, answers, proto }: { block: Prototy
   const routes = taskRoutes(block);
   const gaveUp = n - success.length;
   const claimed = success.filter((v) => v.claimed).length;
+  const retried = vals.filter((v) => (v.attempts ?? 1) > 1).length;   // only the last attempt is kept; this says how many redid it
   const allClicks = vals.flatMap((v) => v.clicks);
   const misclicks = allClicks.filter((c) => !c.h).length;
 
@@ -51,6 +52,7 @@ export function PrototypeResult({ block: raw, answers, proto }: { block: Prototy
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-good" />{link ? t("Completó") : t("Directo")} {pct(direct, n)}%</span>
           {!link && <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-good/45" />{t("Indirecto")} {pct(success.length - direct, n)}%</span>}
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-bad/70" />{t("No la completó")} {pct(gaveUp, n)}%</span>
+          {retried > 0 && <span className="flex items-center gap-1.5 font-medium text-ink">{plural(retried, { one: "{n} lo intentó de nuevo (se guarda su último intento)", other: "{n} lo intentaron de nuevo (se guarda su último intento)" })}</span>}
         </div>
       </div>
 

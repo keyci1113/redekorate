@@ -134,7 +134,7 @@ export function flowToTask(p: Prototype | undefined): (TaskRoute & { startScreen
 
 export interface ProtoClick { s: string; x: number; y: number; t: number; h: string | null; l?: string }   // h = hotspot tocado (null = misclick); l = texto del elemento (HTML)
 export interface ProtoStep { s: string; t: number }                                          // pantalla visitada y ms desde el inicio
-export interface PrototypeTaskValue { outcome: "success" | "gave_up"; path: ProtoStep[]; clicks: ProtoClick[]; ms: number; steps?: { i: number; t: number }[]; claimed?: boolean; route?: number }   // steps = interacciones cumplidas (de `route`); claimed = dijo "Terminé" sin llegar a la meta; route = la ruta seguida (0 = principal), solo con rutas alternativas
+export interface PrototypeTaskValue { outcome: "success" | "gave_up"; path: ProtoStep[]; clicks: ProtoClick[]; ms: number; steps?: { i: number; t: number }[]; claimed?: boolean; route?: number; attempts?: number }   // steps = interacciones cumplidas (de `route`); claimed = dijo "Terminé" sin llegar a la meta; route = la ruta seguida (0 = principal), solo con rutas alternativas; attempts = how many times it was run, when retried
 
 export const findProto = (protos: Prototype[] | undefined, id: string) => protos?.find((p) => p.id === id);
 export const isHtml = (p: Prototype | undefined) => p?.kind === "html";
