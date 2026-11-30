@@ -593,7 +593,11 @@ function FlowEditor({ proto, route, onRoute, onChange, recording, onRecord }: { 
   const startItem = f.items.find((i) => i.id === f.startId);
   const remove = (id: string) => set({ items: items.filter((i) => i.id !== id), goalId: cur.goalId === id ? undefined : cur.goalId, ...(main ? { startId: f.startId === id ? undefined : f.startId } : {}) });
   const move = (i: number, d: -1 | 1) => { const n = [...items]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; set({ items: n }); };
-  const addRoute = () => { onChange({ ...f, routes: [...alts, { id: uid(), items: [] }] }); onRoute(alts.length + 1); };
+  const addRoute = () => {
+    const empty = alts.findIndex((r) => !r.items.length);   // reuse an empty route rather than stacking blank ones
+    if (empty >= 0) { onRoute(empty + 1); return; }
+    onChange({ ...f, routes: [...alts, { id: uid(), items: [] }] }); onRoute(alts.length + 1);
+  };
   const dropRoute = () => { onChange({ ...f, routes: alts.filter((_, i) => i !== route - 1) }); onRoute(route - 1); };
   const addTap = () => { const label = manual.trim(); if (!label) return; set({ items: [...items, { id: uid(), kind: "tap", label }] }); setManual(""); };
   const unused = proto.screens.filter((s) => !items.some((i) => i.kind === "screen" && i.screen === s.id));
