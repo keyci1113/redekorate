@@ -192,9 +192,9 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
           {/* Hiding is done from the instructions panel itself; once hidden, this brings them back. */}
           {instructions && !showTask && (
             <button type="button" onClick={() => setShowTask(true)} aria-expanded={false} aria-controls="proto-task-instructions" aria-label={t("Mostrar instrucciones")}
-              className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-lg border border-accent/40 px-2 py-1 text-[13px] font-medium text-accent-ink hover:bg-accent-soft">
+              className="focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-3.5 py-1.5 text-[15px] font-semibold text-accent-ink hover:border-accent">
               <span className="hidden sm:inline">{t("Mostrar instrucciones")}</span>
-              <ChevronDown size={14} aria-hidden />
+              <ChevronDown size={17} strokeWidth={2.25} aria-hidden />
             </button>
           )}
         </div>
@@ -213,8 +213,8 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-semibold tracking-wide text-accent-ink uppercase">{t("Instrucciones")}</p>
             <button type="button" onClick={() => setShowTask(false)} aria-expanded aria-controls="proto-task-instructions"
-              className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[13px] font-medium text-ink-2 hover:bg-ink/5 hover:text-ink">
-              <X size={14} aria-hidden /> {t("Ocultar instrucciones")}
+              className="focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line-2 bg-surface px-3.5 py-1.5 text-[15px] font-semibold text-ink shadow-sm hover:border-accent hover:text-accent-ink">
+              <X size={17} strokeWidth={2.25} aria-hidden /> {t("Ocultar instrucciones")}
             </button>
           </div>
           {/* A blank line between paragraphs becomes a small gap, not a whole empty line. */}
