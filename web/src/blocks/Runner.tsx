@@ -205,7 +205,7 @@ function ScaleView({ min, max, minLabel, maxLabel, style, value, onChange }: {
               value === n ? "border-accent bg-accent text-on-accent" : "border-line bg-surface hover:border-line-2")}>{n}</button>
         ))}
       </div>
-      <div className="mt-2.5 flex justify-between text-[13px] text-ink-3"><span>{minLabel}</span><span>{maxLabel}</span></div>
+      <div className="mt-3 flex justify-between gap-4 text-[15px] font-semibold text-ink"><span>{minLabel}</span><span className="text-right">{maxLabel}</span></div>
     </div>
   );
 }

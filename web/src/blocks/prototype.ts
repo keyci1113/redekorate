@@ -20,8 +20,27 @@ export interface Prototype {
 export interface FlowStep { screen?: string; label: string }
 /** Un paso del flujo: una pantalla detectada o un toque sobre un elemento. */
 export type FlowItem = { id: string; kind: "screen"; screen: string } | { id: string; kind: "tap"; label: string; screen?: string };
-/** Flujo del prototipo: pasos en orden; el inicio y la meta son cualquiera de ellos (pantalla o toque). */
-export interface ProtoFlow { items: FlowItem[]; startId?: string; goalId?: string; instructions?: string }
+/** Another accepted way to finish the task: its own steps after the shared start, and its own goal. */
+export interface AltRoute { id: string; items: FlowItem[]; goalId?: string }
+/**
+ * Flujo del prototipo: pasos en orden; el inicio y la meta son cualquiera de ellos (pantalla o toque).
+ * `routes` adds alternative routes: same start, different steps and goal. Reaching any route's goal completes the task.
+ */
+export interface ProtoFlow { items: FlowItem[]; startId?: string; goalId?: string; instructions?: string; routes?: AltRoute[] }
+/** Route `k` of a flow as an editable list (0 = the main route, which also holds the start). */
+export function routeItems(f: ProtoFlow, k: number): { items: FlowItem[]; goalId?: string } {
+  return k === 0 ? { items: f.items, goalId: f.goalId } : f.routes?.[k - 1] ?? { items: [] };
+}
+/** Changes route `k` of a flow; only the main route has a start, the others share it. */
+export function setRouteItems(f: ProtoFlow, k: number, patch: { items?: FlowItem[]; goalId?: string; startId?: string }): ProtoFlow {
+  if (k === 0) return { ...f, ...patch };
+  const { startId: _ignored, ...rest } = patch;
+  return { ...f, routes: (f.routes ?? []).map((r, i) => (i === k - 1 ? { ...r, ...rest } : r)) };
+}
+/** Letter shown for route `k`: A is the main route. */
+export const routeLetter = (k: number) => String.fromCharCode(65 + k);
+/** One route as the runner checks it: required taps in order, a goal (screen or tap), and the screens it expects. */
+export interface TaskRoute { steps: FlowStep[]; goalScreens: string[]; goalClick?: FlowStep; expectedPath: string[] }
 
 type LegacyFlow = { start?: string; goal?: string; goalClick?: FlowStep; path?: string[]; steps?: FlowStep[]; instructions?: string };
 /** Acepta el flujo tal cual se guardó; convierte la forma anterior (start/goal/path/steps) a la lista de pasos. */
@@ -53,29 +72,47 @@ export function matchStep(step: FlowStep, _screen: string | null | undefined, la
 /** ¿El participante completó todas las interacciones requeridas, en orden? */
 export const stepsComplete = (v: PrototypeTaskValue, steps: FlowStep[] | undefined) => !steps?.length || (v.steps?.length ?? 0) >= steps.length;
 
+/** Every route a task accepts: the main one (the task's own fields) first, then the alternatives. */
+export const taskRoutes = (t: PrototypeTaskBlock): TaskRoute[] =>
+  [{ steps: t.steps ?? [], goalScreens: t.goalScreens, goalClick: t.goalClick, expectedPath: t.expectedPath }, ...(t.altRoutes ?? [])];
+/** The route a participant's answer is measured against: the one they took (or got furthest on), else the main one. */
+export const routeOf = (t: PrototypeTaskBlock, v: PrototypeTaskValue): TaskRoute => taskRoutes(t)[v.route ?? 0] ?? taskRoutes(t)[0];
+/** Does the task have a goal on any route? Without one, success is only what the participant reports. */
+export const hasAnyGoal = (t: PrototypeTaskBlock) => taskRoutes(t).some((r) => r.goalScreens.length > 0 || !!r.goalClick);
+
+const stepOf = (i: FlowItem & { kind: "tap" }): FlowStep => ({ label: i.label, ...(i.screen ? { screen: i.screen } : {}) });
+/** One route of a flow: the start (done by the prototype, never required), then its items up to its goal. */
+function toRoute(items: FlowItem[], startId: string | undefined, goalId: string | undefined): TaskRoute {
+  const goal = items.find((i) => i.id === goalId);
+  const screens = items.flatMap((i) => (i.kind === "screen" ? [i.screen] : [])).filter((x, i, a) => a.indexOf(x) === i);
+  return {
+    steps: items.flatMap((i) => (i.kind === "tap" && i.id !== goalId && i.id !== startId ? [stepOf(i)] : [])),
+    goalScreens: goal?.kind === "screen" ? [goal.screen] : [],
+    goalClick: goal?.kind === "tap" ? stepOf(goal) : undefined,
+    expectedPath: screens.length >= 2 ? screens : [],
+  };
+}
+
 /** Convierte el flujo en campos de tarea: meta (pantalla o toque), ruta esperada (pantallas en orden), toques requeridos y descripción. */
-export function flowToTask(p: Prototype | undefined): { startScreen: string; startTap?: FlowStep; goalScreens: string[]; expectedPath: string[]; steps: FlowStep[]; goalClick?: FlowStep; description?: string } | null {
+export function flowToTask(p: Prototype | undefined): (TaskRoute & { startScreen: string; startTap?: FlowStep; altRoutes: TaskRoute[]; description?: string }) | null {
   const f = normalizeFlow(p?.flow);
   if (!f.items.length) return null;
-  const goal = f.items.find((i) => i.id === f.goalId);
   const start = f.items.find((i) => i.id === f.startId);
-  const screens = f.items.flatMap((i) => (i.kind === "screen" ? [i.screen] : [])).filter((x, i, a) => a.indexOf(x) === i);
-  // El toque de inicio lo hace el prototipo al cargar (la tarea arranca con ese paso ya dado), así que no se le exige al participante.
-  const steps = f.items.flatMap((i) => (i.kind === "tap" && i.id !== f.goalId && i.id !== f.startId ? [{ label: i.label, ...(i.screen ? { screen: i.screen } : {}) }] : []));
+  // The start tap is made by the prototype on load (the task begins with it done), so it is never required of the participant.
+  // Alternative routes share that start: it heads their item list so their expected screens begin where the task does.
+  const alts = (f.routes ?? []).filter((r) => r.items.length).map((r) => toRoute(start ? [start, ...r.items] : r.items, f.startId, r.goalId));
   return {
     startScreen: start?.screen ?? "",   // si el inicio es un toque, se empieza en la pantalla donde ocurre…
-    ...(start?.kind === "tap" ? { startTap: { label: start.label, ...(start.screen ? { screen: start.screen } : {}) } } : {}),   // …y con ese toque ya hecho
-    goalScreens: goal?.kind === "screen" ? [goal.screen] : [],
-    expectedPath: screens.length >= 2 ? screens : [],
-    steps,
-    goalClick: goal?.kind === "tap" ? { label: goal.label, ...(goal.screen ? { screen: goal.screen } : {}) } : undefined,
+    ...(start?.kind === "tap" ? { startTap: stepOf(start) } : {}),   // …y con ese toque ya hecho
+    ...toRoute(f.items, f.startId, f.goalId),
+    altRoutes: alts,
     description: f.instructions?.trim() || undefined,
   };
 }
 
 export interface ProtoClick { s: string; x: number; y: number; t: number; h: string | null; l?: string }   // h = hotspot tocado (null = misclick); l = texto del elemento (HTML)
 export interface ProtoStep { s: string; t: number }                                          // pantalla visitada y ms desde el inicio
-export interface PrototypeTaskValue { outcome: "success" | "gave_up"; path: ProtoStep[]; clicks: ProtoClick[]; ms: number; steps?: { i: number; t: number }[]; claimed?: boolean }   // steps = interacciones cumplidas; claimed = dijo "Terminé" sin llegar a la meta
+export interface PrototypeTaskValue { outcome: "success" | "gave_up"; path: ProtoStep[]; clicks: ProtoClick[]; ms: number; steps?: { i: number; t: number }[]; claimed?: boolean; route?: number }   // steps = interacciones cumplidas (de `route`); claimed = dijo "Terminé" sin llegar a la meta; route = la ruta seguida (0 = principal), solo con rutas alternativas
 
 export const findProto = (protos: Prototype[] | undefined, id: string) => protos?.find((p) => p.id === id);
 export const isHtml = (p: Prototype | undefined) => p?.kind === "html";
@@ -159,5 +196,5 @@ export function resolveTask(block: PrototypeTaskBlock, proto: Prototype | undefi
   if (!isHtml(proto) || (!block.flow && hasOwnFlow(block))) return block;
   const f = flowToTask(protoForTask(block, proto));
   if (!f) return block;
-  return { ...block, startScreen: f.startScreen, startTap: f.startTap, goalScreens: f.goalScreens, expectedPath: f.expectedPath, steps: f.steps, goalClick: f.goalClick, description: block.description || f.description || "" };
+  return { ...block, startScreen: f.startScreen, startTap: f.startTap, goalScreens: f.goalScreens, expectedPath: f.expectedPath, steps: f.steps, goalClick: f.goalClick, ...(f.altRoutes.length ? { altRoutes: f.altRoutes } : {}), description: block.description || f.description || "" };
 }
