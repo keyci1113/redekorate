@@ -10,6 +10,7 @@ export function TimedTaskView({ block, value, onChange, onAdvance, preview }: {
   block: TimedTaskBlock; value?: TimedTaskValue; onChange: (v: unknown) => void; onAdvance?: (v: unknown) => void; preview?: boolean;
 }) {
   const [phase, setPhase] = useState<"intro" | "running" | "done">(value ? "done" : "intro");
+  const revisit = useRef(!!value);   // opened with a result already: the participant came back to it, nothing advances on its own
   const [elapsed, setElapsed] = useState(0);
   const start = useRef(0);
   const finished = useRef(false);
@@ -69,7 +70,7 @@ export function TimedTaskView({ block, value, onChange, onAdvance, preview }: {
         <p className="mt-3 text-lg font-semibold">
           {o === "success" ? t("¡Tarea completada en {a}!", { a: clock(value?.ms ?? 0) }) : o === "timeout" ? t("Se acabó el tiempo. No pasa nada: también nos sirve.") : t("Gracias, registramos que no pudiste completarla.")}
         </p>
-        <p className="mt-1 text-sm text-ink-2">{preview ? t("Vista previa: así terminará la tarea.") : t("Continuamos en un momento…")}</p>
+        <p className="mt-1 text-sm text-ink-2">{preview ? t("Vista previa: así terminará la tarea.") : revisit.current ? t("Ya hiciste esta tarea. Toca Siguiente para continuar.") : t("Continuamos en un momento…")}</p>
         {preview && <button onClick={() => { onChange(undefined); finished.current = false; setPhase("intro"); }} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent"><RotateCcw size={14} /> {t("Repetir")}</button>}
       </div>
     );

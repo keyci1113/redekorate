@@ -119,6 +119,7 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
   async function publishChanges() {
     const { study: s } = await api.post<{ study: Study }>(`/studies/${study.id}/publish`);
     onStudy(s);
+    setCheckOpen(false);   // published: the review is done, like the first publish
   }
   async function setStatus(status: Study["status"]) {
     const { study: s } = await api.post<{ study: Study }>(`/studies/${study.id}/status`, { status });

@@ -219,6 +219,7 @@ export const EN: Record<string, string> = {
 "Contesta las preguntas de cada cuadrante": "Answer the questions in each quadrant",
 "Contexto de uso": "Context of use",
 "Continuamos en un momento…": "Continuing in a moment…",
+"Ya hiciste esta tarea. Toca Siguiente para continuar.": "You already did this task. Tap Next to continue.",
 "Continuar": "Continue",
 "Continuar (vista previa)": "Continue (preview)",
 "Contraseña": "Password",

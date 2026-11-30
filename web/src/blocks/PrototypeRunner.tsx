@@ -14,6 +14,7 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
   const instructions = taskInstructions(block.description, protoForTask(block, proto));
   const flowOnly = taskInstructions("", protoForTask(block, proto));   // what the block header (its description) does not show
   const [phase, setPhase] = useState<"intro" | "running" | "done">(value ? "done" : "intro");
+  const revisit = useRef(!!value);   // opened with a result already: the participant came back to it, nothing advances on its own
   const [hist, setHist] = useState<string[]>([]);
   const [flash, setFlash] = useState(false);
   const [showTask, setShowTask] = useState(true);
@@ -154,7 +155,7 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
       <div className="rounded-2xl border border-line bg-surface p-8 text-center">
         {ok ? <CheckCircle2 size={40} className="mx-auto text-good" /> : <Flag size={36} className="mx-auto text-ink-3" />}
         <p className="mt-3 text-lg font-semibold">{ok ? t("¡Tarea completada!") : t("Gracias, registramos que no pudiste completarla.")}</p>
-        <p className="mt-1 text-sm text-ink-2">{preview ? t("Vista previa: así terminará la tarea.") : t("Continuamos en un momento…")}</p>
+        <p className="mt-1 text-sm text-ink-2">{preview ? t("Vista previa: así terminará la tarea.") : revisit.current ? t("Ya hiciste esta tarea. Toca Siguiente para continuar.") : t("Continuamos en un momento…")}</p>
         {preview && <button onClick={() => { onChange(undefined); setPhase("intro"); }} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent"><RotateCcw size={14} /> {t("Repetir")}</button>}
       </div>
     );
