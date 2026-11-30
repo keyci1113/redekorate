@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ChevronDown, Flag, Loader2, Play, RotateCcw, Target } from "lucide-react";
+import { CheckCircle2, ChevronDown, Flag, Loader2, Play, RotateCcw, Target, X } from "lucide-react";
 import type { PrototypeTaskBlock } from "./types";
 import type { Prototype, ProtoClick, ProtoStep, PrototypeTaskValue } from "./prototype";
 import { HTML_SANDBOX, asTrackerMsg, gotoScreen, hasAnyGoal, htmlScreenId, isEmbedded, isHtml, isLink, newProgress, protoForTask, tapRoute, type RouteProgress, resolveTask, taskInstructions, taskRoutes } from "./prototype";
@@ -173,12 +173,12 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Target size={16} className="shrink-0 text-accent" />
           <span className={cx("min-w-0 text-[15px] font-semibold", !showTask && "truncate")}>{task.title}</span>
-          {instructions && (
-            <button type="button" onClick={() => setShowTask(!showTask)} aria-expanded={showTask} aria-controls="proto-task-instructions"
-              aria-label={showTask ? t("Ocultar instrucciones") : t("Mostrar instrucciones")}
-              className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs font-medium text-ink-2 hover:text-ink">
-              <span className="hidden sm:inline">{showTask ? t("Ocultar instrucciones") : t("Mostrar instrucciones")}</span>
-              <ChevronDown size={14} className={cx("transition-transform", showTask && "rotate-180")} />
+          {/* Hiding is done from the instructions panel itself; once hidden, this brings them back. */}
+          {instructions && !showTask && (
+            <button type="button" onClick={() => setShowTask(true)} aria-expanded={false} aria-controls="proto-task-instructions" aria-label={t("Mostrar instrucciones")}
+              className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-lg border border-accent/40 px-2 py-1 text-[13px] font-medium text-accent-ink hover:bg-accent-soft">
+              <span className="hidden sm:inline">{t("Mostrar instrucciones")}</span>
+              <ChevronDown size={14} aria-hidden />
             </button>
           )}
         </div>
@@ -193,9 +193,16 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
         )}
       </div>
       {showTask && instructions && (
-        <div id="proto-task-instructions" className="max-h-[30vh] shrink-0 overflow-y-auto border-t border-l-4 border-line border-l-accent bg-surface px-4 py-3 text-base leading-relaxed whitespace-pre-line text-ink">
-          <p className="mb-1 text-xs font-semibold tracking-wide text-accent-ink uppercase">{t("Instrucciones")}</p>
-          {instructions}
+        <div id="proto-task-instructions" className="max-h-[30vh] shrink-0 overflow-y-auto border-t border-l-4 border-line border-l-accent bg-surface px-4 py-2 text-base leading-snug text-ink">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold tracking-wide text-accent-ink uppercase">{t("Instrucciones")}</p>
+            <button type="button" onClick={() => setShowTask(false)} aria-expanded aria-controls="proto-task-instructions"
+              className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[13px] font-medium text-ink-2 hover:bg-ink/5 hover:text-ink">
+              <X size={14} aria-hidden /> {t("Ocultar instrucciones")}
+            </button>
+          </div>
+          {/* A blank line between paragraphs becomes a small gap, not a whole empty line. */}
+          {instructions.split(/\n\s*\n/).map((para, i) => <p key={i} className={cx("whitespace-pre-line", i > 0 && "mt-1.5")}>{para.trim()}</p>)}
         </div>
       )}
 
