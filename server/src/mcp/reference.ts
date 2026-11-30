@@ -69,7 +69,7 @@ Visual tests (need an uploaded image, so usually finished in the app)
 Other
   kano           features: Option[], funcQ: string, dysQ: string, askImportance: boolean
   timed_task     url: string ("" for an off-screen task), limitSec: number|null, benchmarkSec: number|null, allowGiveUp: boolean, showTimer: boolean
-  prototype_task prototypeId, startScreen, goalScreens, expectedPath, allowGiveUp  (set up the prototype in the app)
+  prototype_task prototypeId, startScreen, goalScreens, expectedPath, allowGiveUp, allowRetry?: boolean ("Try again" after the task ends; the new attempt replaces the result)  (set up the prototype in the app)
 
 Study settings: { language: "es"|"en" (what participants see), brand?: { color?: "#RRGGBB" } }.
 
