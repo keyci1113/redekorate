@@ -69,6 +69,28 @@ export function matchStep(step: FlowStep, _screen: string | null | undefined, la
   const want = norm(step.label), got = norm(label ?? "");
   return !!want && !!got && (got === want || got.includes(want) || want.includes(got));
 }
+/** Does a tap meet the step? Either the element's label (aria-label, title…) or its visible text may carry the words. */
+export const matchTap = (step: FlowStep, screen: string | null | undefined, label: string | null | undefined, text?: string | null) =>
+  matchStep(step, screen, label) || (!!text && matchStep(step, screen, text));
+
+/** One route's progress while a participant runs the task. */
+export interface RouteProgress { done: { i: number; t: number }[]; used: Set<number> }
+export const newProgress = (): RouteProgress => ({ done: [], used: new Set() });
+/**
+ * Counts one tap on a route and says whether it reaches the route's goal.
+ * - `done` follows the required taps in order (only the next pending one can count): that is what "direct" success checks.
+ * - `used` marks steps already spent, in any order. A tap that can still be one of the route's unused steps is spent as
+ *   that step and does not finish the task, so a goal that repeats a step's label ("Send link" opens the form, "Send link"
+ *   sends it; two "Save location") is reached on the last of those taps, not the first.
+ */
+export function tapRoute(route: TaskRoute, p: RouteProgress, screen: string, label: string, text: string | undefined, t: number): boolean {
+  const next = route.steps[p.done.length];
+  if (next && matchTap(next, screen, label, text)) p.done.push({ i: p.done.length, t });
+  const spare = route.steps.findIndex((st, i) => !p.used.has(i) && matchTap(st, screen, label, text));
+  if (spare >= 0) { p.used.add(spare); return false; }
+  return !!route.goalClick && matchTap(route.goalClick, screen, label, text);
+}
+
 /** ¿El participante completó todas las interacciones requeridas, en orden? */
 export const stepsComplete = (v: PrototypeTaskValue, steps: FlowStep[] | undefined) => !steps?.length || (v.steps?.length ?? 0) >= steps.length;
 
@@ -128,7 +150,7 @@ export type TrackerMsg =
   | { rk: 1; type: "ready" }
   | { rk: 1; type: "screen"; name: string; route?: string | null; trail?: string[] }
   | { rk: 1; type: "goto"; name: string; ok: boolean }   // terminó de ir a la pantalla pedida (ok = llegó)
-  | { rk: 1; type: "click"; screen: string | null; x: number; y: number; hit: boolean; label: string };
+  | { rk: 1; type: "click"; screen: string | null; x: number; y: number; hit: boolean; label: string; text?: string };   // text = the element's visible words, when short
 export const asTrackerMsg = (d: unknown): TrackerMsg | null =>
   d && typeof d === "object" && (d as { rk?: unknown }).rk === 1 && typeof (d as { type?: unknown }).type === "string" ? (d as TrackerMsg) : null;
 

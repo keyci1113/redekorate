@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, Flag, Loader2, Play, RotateCcw, Target } from "lucide-react";
 import type { PrototypeTaskBlock } from "./types";
 import type { Prototype, ProtoClick, ProtoStep, PrototypeTaskValue } from "./prototype";
-import { HTML_SANDBOX, asTrackerMsg, gotoScreen, hasAnyGoal, htmlScreenId, isEmbedded, isHtml, isLink, matchStep, protoForTask, resolveTask, taskInstructions, taskRoutes } from "./prototype";
+import { HTML_SANDBOX, asTrackerMsg, gotoScreen, hasAnyGoal, htmlScreenId, isEmbedded, isHtml, isLink, newProgress, protoForTask, tapRoute, type RouteProgress, resolveTask, taskInstructions, taskRoutes } from "./prototype";
 import { cx } from "../components/ui";
 
 import { t } from "../lib/i18n";
@@ -22,12 +22,12 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
   const path = useRef<ProtoStep[]>([]);
   const clicks = useRef<ProtoClick[]>([]);
   const routes = taskRoutes(task);   // the main route first, then any alternative ones
-  const stepsDone = useRef<{ i: number; t: number }[][]>([]);   // per route: the required taps done so far, in order
+  const stepsDone = useRef<RouteProgress[]>([]);   // per route: the required taps done in order, and the steps spent
   const startTries = useRef(0);   // intentos de llevar el prototipo a la pantalla de inicio
   // HTML con pantalla de inicio: el prototipo se carga tapado y se lleva hasta ahí; la tarea (y su reloj) empieza al llegar.
   const [starting, setStarting] = useState(false);
   const startingRef = useRef(false);
-  const arrive = () => { startingRef.current = false; setStarting(false); start.current = performance.now(); clicks.current = []; stepsDone.current = routes.map(() => []); };
+  const arrive = () => { startingRef.current = false; setStarting(false); start.current = performance.now(); clicks.current = []; stepsDone.current = routes.map(newProgress); };
   const scroller = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -73,13 +73,10 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
         const n = (v: unknown) => (typeof v === "number" && isFinite(v) ? +Math.min(1, Math.max(0, v)).toFixed(4) : 0);
         const label = String(m.label ?? "").slice(0, 80);
         clicks.current.push({ s, x: n(m.x), y: n(m.y), t, h: m.hit ? "el" : null, l: label });
-        // Required taps, on every route at once: only each route's next pending tap can count (it is a sequence, not a list).
-        routes.forEach((r, k) => {
-          const done = (stepsDone.current[k] ??= []), next = r.steps[done.length];
-          if (next && matchStep(next, s, label)) done.push({ i: done.length, t });
-        });
-        // Reaching any route's goal ends the task; pending taps only affect "direct success".
-        const r = routes.findIndex((x) => x.goalClick && matchStep(x.goalClick, s, label));
+        const text = typeof m.text === "string" ? m.text.slice(0, 80) : undefined;
+        // Every route counts the tap at once; reaching any route's goal ends the task (pending taps only affect "direct success").
+        const reached = routes.map((r, k) => tapRoute(r, (stepsDone.current[k] ??= newProgress()), s, label, text, t));
+        const r = reached.indexOf(true);
         if (r >= 0) finishRef.current("success", false, r);
       }
     };
@@ -106,7 +103,7 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
     : (() => { const w = Math.min(1280, avail.w, avail.h * 1.6); return { width: w, height: Math.min(avail.h, w / 1.6) }; })();
 
   const begin = () => {
-    start.current = performance.now(); clicks.current = []; stepsDone.current = routes.map(() => []); startTries.current = 0;
+    start.current = performance.now(); clicks.current = []; stepsDone.current = routes.map(newProgress); startTries.current = 0;
     path.current = embedded ? [] : [{ s: task.startScreen, t: 0 }];
     startingRef.current = html && !!(task.startScreen || task.startTap); setStarting(startingRef.current);
     setHist(embedded ? [] : [task.startScreen]); setRun((r) => r + 1); setPhase("running"); setShowTask(true);   // las instrucciones quedan a la vista al empezar
@@ -114,8 +111,8 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
   const hasGoal = hasAnyGoal(task);
   const finish = (outcome: PrototypeTaskValue["outcome"], claimed = false, reached?: number) => {
     // The route the answer is measured against: the one whose goal was reached, else the one the participant got furthest on.
-    const k = reached ?? routes.reduce((best, _, i) => ((stepsDone.current[i]?.length ?? 0) > (stepsDone.current[best]?.length ?? 0) ? i : best), 0);
-    const v: PrototypeTaskValue = { outcome, path: path.current, clicks: clicks.current, ms: Math.round(performance.now() - start.current), ...(routes[k]?.steps.length ? { steps: stepsDone.current[k] ?? [] } : {}), ...(claimed ? { claimed: true } : {}), ...(routes.length > 1 ? { route: k } : {}) };
+    const k = reached ?? routes.reduce((best, _, i) => ((stepsDone.current[i]?.done.length ?? 0) > (stepsDone.current[best]?.done.length ?? 0) ? i : best), 0);
+    const v: PrototypeTaskValue = { outcome, path: path.current, clicks: clicks.current, ms: Math.round(performance.now() - start.current), ...(routes[k]?.steps.length ? { steps: stepsDone.current[k]?.done ?? [] } : {}), ...(claimed ? { claimed: true } : {}), ...(routes.length > 1 ? { route: k } : {}) };
     onChange(v); setPhase("done");
     if (!preview) setTimeout(() => onAdvance?.(v), outcome === "success" ? 1100 : 300);
   };

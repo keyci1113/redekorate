@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adoptSharedFlows, flowToTask, hasAnyGoal, hasOwnFlow, routeItems, routeOf, setRouteItems, taskRoutes, isDirect, matchStep, protoForTask, resolveTask, stepsComplete, taskInstructions, type Prototype, type PrototypeTaskValue } from "./prototype";
+import { adoptSharedFlows, flowToTask, matchTap, newProgress, tapRoute, type TaskRoute, hasAnyGoal, hasOwnFlow, routeItems, routeOf, setRouteItems, taskRoutes, isDirect, matchStep, protoForTask, resolveTask, stepsComplete, taskInstructions, type Prototype, type PrototypeTaskValue } from "./prototype";
 import type { PrototypeTaskBlock } from "./types";
 
 const proto = (flow?: Prototype["flow"]): Prototype => ({ id: "p", name: "P", device: "mobile", showHints: true, screens: [], kind: "html", flow });
@@ -61,6 +61,34 @@ describe("stepsComplete", () => {
     expect(stepsComplete(val(), [])).toBe(true);
     expect(stepsComplete(val([{ i: 0, t: 10 }]), [{ label: "a" }, { label: "b" }])).toBe(false);
     expect(stepsComplete(val([{ i: 0, t: 10 }, { i: 1, t: 20 }]), [{ label: "a" }, { label: "b" }])).toBe(true);
+  });
+});
+
+describe("tapRoute", () => {
+  const tap = (route: TaskRoute, taps: [string, string?][]) => { const p = newProgress(); return { hits: taps.map(([l, x], k) => tapRoute(route, p, "h:Inicio", l, x, k)), p }; };
+  it("reaches a goal that repeats a step's label on the last of those taps, not the first", () => {
+    // Site survey: "Send link" opens the form, "Send link" sends it.
+    const send: TaskRoute = { steps: [{ label: "Warehouse" }, { label: "Send link" }], goalScreens: [], goalClick: { label: "Send link" }, expectedPath: [] };
+    expect(tap(send, [["Warehouse"], ["Send link"], ["Send link"]]).hits).toEqual([false, false, true]);
+    // Out of order (Warehouse skipped): the first "Send link" is still spent as the step, and "direct" stays incomplete.
+    const r = tap(send, [["Send link"], ["Send link"]]);
+    expect(r.hits).toEqual([false, true]);
+    expect(r.p.done).toHaveLength(0);
+    // Two sites: Add, Save, Add, Save.
+    const locs: TaskRoute = { steps: [{ label: "Add location" }, { label: "Save location" }, { label: "Add location" }], goalScreens: [], goalClick: { label: "Save location" }, expectedPath: [] };
+    expect(tap(locs, [["Add location"], ["Save location"], ["Add location"], ["Save location"]]).hits).toEqual([false, false, false, true]);
+  });
+  it("matches a row by its visible text when its label is a generic tooltip", () => {
+    const letter: TaskRoute = { steps: [], goalScreens: [], goalClick: { label: "Lease Return Letter" }, expectedPath: [] };
+    expect(tap(letter, [["Open this document", "Customer PO Optional Not started"]]).hits).toEqual([false]);
+    expect(tap(letter, [["Open this document", "Lease Return Letter Required Not started"]]).hits).toEqual([true]);
+    expect(matchTap({ label: "EA-10883" }, null, "Ritz Carlton Los Angeles")).toBe(false);   // the company link is not the e-automate match
+  });
+  it("does not finish on a locked row whose tap is one of the steps that unlock it", () => {
+    // Lease Agreement is locked until the approval is uploaded; tapping it then says "Upload the leasing company approval first…".
+    const lease: TaskRoute = { steps: [{ label: "Upload the leasing company approval first" }, { label: "Upload & Save" }], goalScreens: [], goalClick: { label: "Lease Agreement" }, expectedPath: [] };
+    const locked = "Upload the leasing company approval first — the lease must match its legal name,";
+    expect(tap(lease, [[locked, "Lease Agreement 1"], ["Upload & Save"], ["Open this document", "Lease Agreement 1"]]).hits).toEqual([false, false, true]);
   });
 });
 
