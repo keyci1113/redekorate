@@ -93,6 +93,8 @@ export const TRACKER = `(function () {
     for (var n = el; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) if (getComputedStyle(n).cursor === "pointer") return n;
     return null;
   }
+  // The element's own visible words, when short: a row whose tooltip says "Open this document" still says which document it is.
+  function shown(el) { var s = (el && el.innerText || "").replace(/\\s+/g, " ").trim(); return s && s.length <= 80 ? s : ""; }
   function label(el) {
     return text(el.getAttribute("aria-label") || el.getAttribute("title") || el.innerText || el.value || el.getAttribute("alt") || el.getAttribute("placeholder")) || el.tagName.toLowerCase();
   }
@@ -103,7 +105,7 @@ export const TRACKER = `(function () {
     var hit = interactive(t), d = document.documentElement;
     if (hit) trail.push(label(hit));
     if (going || e.isTrusted === false) return;   // clics nuestros al llevar el prototipo a una pantalla: no son del participante
-    send({ type: "click", screen: last, x: (e.clientX + scrollX) / Math.max(d.scrollWidth, 1), y: (e.clientY + scrollY) / Math.max(d.scrollHeight, 1), hit: !!hit, label: label(hit || t) });
+    send({ type: "click", screen: last, x: (e.clientX + scrollX) / Math.max(d.scrollWidth, 1), y: (e.clientY + scrollY) / Math.max(d.scrollHeight, 1), hit: !!hit, label: label(hit || t), text: shown(hit || t) });
     setTimeout(check, 60); setTimeout(check, 400);
   }, true);
   addEventListener("hashchange", check); addEventListener("popstate", check);

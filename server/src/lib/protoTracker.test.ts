@@ -11,6 +11,10 @@ test("the tracker tells the parent whether it reached the requested screen", () 
   assert.match(TRACKER, /type: "goto", name: text\(name\), ok: ok \}/);
 });
 
+test("a tap reports the element's visible text next to its label", () => {
+  assert.match(TRACKER, /label: label\(hit \|\| t\), text: shown\(hit \|\| t\)/);
+});
+
 test("the tracker tag goes first in the head so it runs before the prototype", () => {
   assert.match(injectTracker("<html><head><title>x</title></head></html>"), /<head><script src="\/proto-tracker\.js"/);
 });
