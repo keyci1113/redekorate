@@ -88,7 +88,8 @@ export function BlockView({ block, value, onChange, onAdvance, preview, settings
           <h2 className="text-xl leading-snug font-semibold tracking-tight sm:text-2xl">
             {block.title}{block.required && block.type !== "context" && block.type !== "five_second" && <span className="ml-1 text-accent">*</span>}
           </h2>
-          {block.description && <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line text-ink-2">{block.description}</p>}
+          {/* On a task the description is the task itself, so it reads larger and darker than a question's note. */}
+          {block.description && <p className={cx("mt-2 leading-relaxed whitespace-pre-line", block.type === "prototype_task" || block.type === "timed_task" ? "text-[17px] font-medium text-ink" : "text-[15px] text-ink-2")}>{block.description}</p>}
           {block.image?.url && !ownImage && <img src={block.image.url} alt={block.image.alt ?? ""} style={imageStyle(block.image)} className={cx("mx-auto mt-5 block rounded-xl border border-line bg-surface object-contain", imageSize(block.image) === null && "max-h-96 w-full")} />}
         </div>
       )}
