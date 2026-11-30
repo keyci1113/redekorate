@@ -139,9 +139,9 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
     return (
       <div className="rounded-2xl border border-line bg-surface p-6 text-center sm:p-8">
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent"><Target size={22} /></span>
-        {flowOnly && flowOnly !== block.description?.trim() && <p className="mx-auto mt-4 max-w-md text-left text-[15px] leading-relaxed whitespace-pre-line text-ink">{flowOnly}</p>}
-        <p className="mt-4 text-sm text-ink-2">{t("Lee la tarea con calma. Cuando estés listo/a, abre el prototipo y navégalo como si fuera la app real.")}</p>
-        <ul className="mx-auto mt-4 max-w-sm space-y-1 text-left text-[13px] text-ink-2">
+        {flowOnly && flowOnly !== block.description?.trim() && <p className="mx-auto mt-4 max-w-lg text-left text-[17px] leading-relaxed font-medium whitespace-pre-line text-ink">{flowOnly}</p>}
+        <p className="mx-auto mt-4 max-w-lg text-base text-ink">{t("Lee la tarea con calma. Cuando estés listo/a, abre el prototipo y navégalo como si fuera la app real.")}</p>
+        <ul className="mx-auto mt-4 max-w-md space-y-1.5 text-left text-[15px] leading-relaxed text-ink-2">
           <li>{t("• Toca los elementos como lo harías normalmente.")}</li>
           <li>{t("• Si la pantalla es larga, puedes desplazarte.")}</li>
           <li>{t("• Cuando creas que lo lograste, toca")} <b>{t("\"Terminé la tarea\"")}</b>.</li>
@@ -172,7 +172,7 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
       <div className="flex shrink-0 items-center gap-3 bg-surface px-4 py-2.5 shadow">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Target size={16} className="shrink-0 text-accent" />
-          <span className={cx("min-w-0 text-sm font-medium", !showTask && "truncate")}>{task.title}</span>
+          <span className={cx("min-w-0 text-[15px] font-semibold", !showTask && "truncate")}>{task.title}</span>
           {instructions && (
             <button type="button" onClick={() => setShowTask(!showTask)} aria-expanded={showTask} aria-controls="proto-task-instructions"
               aria-label={showTask ? t("Ocultar instrucciones") : t("Mostrar instrucciones")}
@@ -193,8 +193,8 @@ export function PrototypeTaskView({ block, proto, value, onChange, onAdvance, pr
         )}
       </div>
       {showTask && instructions && (
-        <div id="proto-task-instructions" className="max-h-[30vh] shrink-0 overflow-y-auto border-t border-line bg-surface px-4 py-3 text-sm leading-relaxed whitespace-pre-line text-ink-2">
-          <p className="mb-1 text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{t("Instrucciones")}</p>
+        <div id="proto-task-instructions" className="max-h-[30vh] shrink-0 overflow-y-auto border-t border-l-4 border-line border-l-accent bg-surface px-4 py-3 text-base leading-relaxed whitespace-pre-line text-ink">
+          <p className="mb-1 text-xs font-semibold tracking-wide text-accent-ink uppercase">{t("Instrucciones")}</p>
           {instructions}
         </div>
       )}
