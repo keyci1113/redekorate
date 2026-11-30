@@ -4,6 +4,7 @@ All notable changes to redekorate are documented here. The project does not publ
 
 ## Unreleased
 
+- **"Try again" on prototype tasks.** A new per-task setting, *Allow "Try again"* (off by default). When it is on, a finished task (completed or given up) waits with *Try again* and *Continue* instead of moving on by itself; *Try again* runs it from the start, and the new attempt replaces the result. The answer records how many attempts there were, and the results say how many participants tried again.
 - **Bigger instruction toggles.** *Hide instructions* in the instructions panel and *Show instructions* in the task bar are now full-size buttons (15px semibold, bordered; Show is filled with the accent tint) instead of small text links.
 - **Compact instructions with their own Hide button.** During a prototype task the *Instructions* panel has a *Hide instructions* button of its own, and once hidden an orange *Show instructions* in the task bar brings it back. A blank line between paragraphs is now a small gap instead of a whole empty line, and the panel has less padding.
 - **Task instructions are easier to read.** On a prototype or timed task, the mission text under the title is larger and darker (17px, medium weight) than a question's note. The prototype task's intro card uses larger text, and while the task runs the *Instructions* bar shows the text at 16px in the main colour with an accent stripe, and a bolder mission title.
