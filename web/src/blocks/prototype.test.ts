@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adoptSharedFlows, flowToTask, hasOwnFlow, isDirect, matchStep, protoForTask, resolveTask, stepsComplete, taskInstructions, type Prototype, type PrototypeTaskValue } from "./prototype";
+import { adoptSharedFlows, flowToTask, hasAnyGoal, hasOwnFlow, routeItems, routeOf, setRouteItems, taskRoutes, isDirect, matchStep, protoForTask, resolveTask, stepsComplete, taskInstructions, type Prototype, type PrototypeTaskValue } from "./prototype";
 import type { PrototypeTaskBlock } from "./types";
 
 const proto = (flow?: Prototype["flow"]): Prototype => ({ id: "p", name: "P", device: "mobile", showHints: true, screens: [], kind: "html", flow });
@@ -15,7 +15,7 @@ describe("flowToTask", () => {
   });
   it("maps screens to the expected path, taps to steps, and the goal to a screen or a tap", () => {
     expect(flowToTask(proto({ items: [S("a", "h:Login"), T("b", "Order Checklist", "h:Orders"), S("c", "h:Orders")], startId: "a", goalId: "c", instructions: " Find it " })))
-      .toEqual({ startScreen: "h:Login", goalScreens: ["h:Orders"], expectedPath: ["h:Login", "h:Orders"], steps: [{ label: "Order Checklist", screen: "h:Orders" }], goalClick: undefined, description: "Find it" });
+      .toEqual({ startScreen: "h:Login", goalScreens: ["h:Orders"], expectedPath: ["h:Login", "h:Orders"], steps: [{ label: "Order Checklist", screen: "h:Orders" }], goalClick: undefined, altRoutes: [], description: "Find it" });
     expect(flowToTask(proto({ items: [S("a", "h:Opp"), T("b", "Order Checklist"), T("c", "Edit configuration")], goalId: "c" })))
       .toMatchObject({ goalScreens: [], expectedPath: [], steps: [{ label: "Order Checklist" }], goalClick: { label: "Edit configuration" } });
   });
@@ -61,6 +61,37 @@ describe("stepsComplete", () => {
     expect(stepsComplete(val(), [])).toBe(true);
     expect(stepsComplete(val([{ i: 0, t: 10 }]), [{ label: "a" }, { label: "b" }])).toBe(false);
     expect(stepsComplete(val([{ i: 0, t: 10 }, { i: 1, t: 20 }]), [{ label: "a" }, { label: "b" }])).toBe(true);
+  });
+});
+
+describe("alternative routes", () => {
+  const S = (id: string, screen: string) => ({ id, kind: "screen" as const, screen });
+  const T = (id: string, label: string) => ({ id, kind: "tap" as const, label });
+  const flow = { items: [S("a", "h:Opp"), T("b", "Order Checklist"), T("c", "Link customer")], startId: "a", goalId: "c",
+    routes: [{ id: "r2", items: [T("d", "Settings"), S("e", "h:Settings"), T("f", "Link in settings")], goalId: "f" }, { id: "empty", items: [] }] };
+  const task = (over: Partial<PrototypeTaskBlock> = {}) => ({ id: "t", type: "prototype_task", title: "T", prototypeId: "p", startScreen: "", goalScreens: [], expectedPath: [], allowGiveUp: true, flow, ...over }) as unknown as PrototypeTaskBlock;
+  it("turns each non-empty route into steps and a goal that share the main route's start", () => {
+    const r = resolveTask(task(), proto());
+    expect(r.goalClick).toEqual({ label: "Link customer" });
+    expect(r.altRoutes).toEqual([{ steps: [{ label: "Settings" }], goalScreens: [], goalClick: { label: "Link in settings" }, expectedPath: ["h:Opp", "h:Settings"] }]);
+    expect(taskRoutes(r)).toHaveLength(2);
+    expect(hasAnyGoal({ ...r, goalClick: undefined })).toBe(true);   // the alternative route's goal still counts
+  });
+  it("measures an answer against the route it took", () => {
+    const r = resolveTask(task(), proto());
+    const v = { outcome: "success" as const, path: [], clicks: [], ms: 1, steps: [{ i: 0, t: 5 }], route: 1 };
+    expect(routeOf(r, v).goalClick).toEqual({ label: "Link in settings" });
+    expect(stepsComplete(v, routeOf(r, v).steps)).toBe(true);
+    expect(routeOf(r, { ...v, route: undefined }).goalClick).toEqual({ label: "Link customer" });
+    expect(routeOf(r, { ...v, route: 9 }).goalClick).toEqual({ label: "Link customer" });   // a route deleted since: main route
+  });
+  it("edits one route without touching the others, and never gives an alternative route its own start", () => {
+    const f = setRouteItems(flow, 1, { goalId: "e", startId: "e" });
+    expect(f.routes?.[0].goalId).toBe("e");
+    expect(f.startId).toBe("a");
+    expect(f.goalId).toBe("c");
+    expect(routeItems(f, 0).items).toBe(flow.items);
+    expect(routeItems(f, 5)).toEqual({ items: [] });
   });
 });
 

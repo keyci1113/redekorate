@@ -5,7 +5,7 @@ import { flowToTask, hasOwnFlow, isHtml, isLink, protoForTask, resolveTask } fro
 import { Button, Field, cx } from "../components/ui";
 import { Tip, Toggle } from "../components/editing";
 
-import { t } from "../lib/i18n";
+import { plural, t } from "../lib/i18n";
 /** openEditor with a taskId edits that task's own flow; without one, the prototype's shared flow. */
 export interface ProtoCtx { prototypes: Prototype[]; openEditor: (id?: string, taskId?: string) => void; create: () => string }
 
@@ -78,6 +78,7 @@ export function PrototypeTaskEditor({ block, set, ctx }: { block: PrototypeTaskB
               {shown.goalScreens.map((id) => <span key={id} className="flex items-center gap-1"><ArrowRight size={11} className="text-ink-3" /><span className="flex items-center gap-1 rounded bg-good-soft px-1.5 py-0.5 text-good ring-1 ring-good/30"><Target size={11} /> {name(id)}</span></span>)}
               {shown.goalClick && <span className="flex items-center gap-1"><ArrowRight size={11} className="text-ink-3" /><span className="flex items-center gap-1 rounded bg-good-soft px-1.5 py-0.5 text-good ring-1 ring-good/30"><Target size={11} /> {shown.goalClick.label}</span></span>}
               {!shown.goalScreens.length && !shown.goalClick && <span className="text-ink-3">{t("Sin meta: el participante toca \"Terminé la tarea\".")}</span>}
+              {(shown.altRoutes?.length ?? 0) > 0 && <span className="ml-1 rounded bg-accent-soft px-1.5 py-0.5 font-medium text-accent-ink">{plural(shown.altRoutes!.length, { one: "+ {n} ruta alternativa", other: "+ {n} rutas alternativas" })}</span>}
             </div>
           ) : null}
           <p className="mt-1.5 text-[12px] text-ink-3">{block.flow || !proto.flow ? t("Este flujo es solo de esta pregunta.") : t("Usa el flujo compartido del prototipo. Si lo editas desde aquí, esta pregunta tendrá su propio flujo.")}</p>

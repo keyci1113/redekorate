@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { PrototypeTaskBlock } from "./types";
 import type { Prototype, PrototypeTaskValue } from "./prototype";
-import { isDirect, isHtml, isLink, resolveTask, screenName, stepsComplete } from "./prototype";
+import { isDirect, isHtml, isLink, resolveTask, routeOf, screenName, stepsComplete, taskRoutes, type TaskRoute } from "./prototype";
 import type { Answer } from "../lib/types";
 import { mean, median } from "../lib/analytics";
 import { formatDuration } from "../lib/hooks";
@@ -19,7 +19,9 @@ export function PrototypeResult({ block: raw, answers, proto }: { block: Prototy
   const [tab, setTab] = useState<"paths" | "screens">("paths");
   const n = vals.length;
   const success = vals.filter((v) => v.outcome === "success");
-  const direct = success.filter((v) => isDirect(v, block.expectedPath) && stepsComplete(v, block.steps)).length;
+  // Each answer is measured against the route it took: with alternative routes, "direct" means direct on that route.
+  const direct = success.filter((v) => { const r = routeOf(block, v); return isDirect(v, r.expectedPath) && stepsComplete(v, r.steps); }).length;
+  const routes = taskRoutes(block);
   const gaveUp = n - success.length;
   const claimed = success.filter((v) => v.claimed).length;
   const allClicks = vals.flatMap((v) => v.clicks);
@@ -52,7 +54,17 @@ export function PrototypeResult({ block: raw, answers, proto }: { block: Prototy
         </div>
       </div>
 
-      {html && (block.steps?.length ?? 0) > 0 && <StepsTable block={block} vals={vals} proto={proto} />}
+      {html && routes.length === 1 && (block.steps?.length ?? 0) > 0 && <StepsTable route={routes[0]} vals={vals} proto={proto} />}
+      {html && routes.length > 1 && routes.map((r, k) => {
+        const took = vals.filter((v) => (v.route ?? 0) === k), ok = took.filter((v) => v.outcome === "success").length;
+        return (
+          <div key={k} className="space-y-2">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-[13px]"><b className="font-semibold text-ink">{t("Ruta {a}", { a: String.fromCharCode(65 + k) })}</b>
+              <span className="text-ink-2">{t("{a} de {b} la completaron por aquí", { a: ok, b: n })}</span></p>
+            <StepsTable route={r} vals={took} proto={proto} />
+          </div>
+        );
+      })}
 
       {link ? (
         <p className="rounded-xl bg-paper p-4 text-sm text-ink-2">{t("Con un prototipo por link no se registran clics ni pantallas; solo el tiempo y el resultado de cada participante.")}</p>
@@ -76,8 +88,8 @@ export function PrototypeResult({ block: raw, answers, proto }: { block: Prototy
 }
 
 /** Interacciones requeridas: cuántos participantes cumplieron cada paso y cuánto tardaron en llegar a él. */
-function StepsTable({ block, vals, proto }: { block: PrototypeTaskBlock; vals: PrototypeTaskValue[]; proto: Prototype }) {
-  const steps = block.steps ?? [];
+function StepsTable({ route, vals, proto }: { route: TaskRoute; vals: PrototypeTaskValue[]; proto: Prototype }) {
+  const steps = route.steps;
   return (
     <div className="overflow-hidden rounded-xl border border-line">
       <table className="w-full text-sm">
@@ -95,9 +107,9 @@ function StepsTable({ block, vals, proto }: { block: PrototypeTaskBlock; vals: P
               </tr>
             );
           })}
-          {block.goalClick && (
+          {route.goalClick && (
             <tr className="bg-good-soft/40">
-              <td className="px-3 py-2 text-good">{t("Meta: tocar")} <b>{block.goalClick.label}</b></td>
+              <td className="px-3 py-2 text-good">{t("Meta: tocar")} <b>{route.goalClick.label}</b></td>
               <td className="px-3 py-2 text-right text-good tabular-nums">{pct(vals.filter((v) => v.outcome === "success").length, vals.length)}%</td>
               <td className="px-3 py-2 text-right text-ink-3">—</td>
             </tr>
