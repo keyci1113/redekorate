@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import { optimizeImage } from "../lib/image";
 import { uid, usePaneWidth, usePref } from "../lib/hooks";
 import type { FlowItem, Hotspot, ProtoFlow, Prototype, Screen } from "../blocks/prototype";
-import { HTML_SANDBOX, asTrackerMsg, flowToTask, gotoScreen, htmlScreenId, isEmbedded, isHtml, isLink, naturalSort, normalizeFlow } from "../blocks/prototype";
+import { HTML_SANDBOX, asTrackerMsg, flowToTask, gotoScreen, htmlScreenId, isEmbedded, isHtml, isLink, naturalSort, normalizeFlow, routeItems, routeLetter, setRouteItems } from "../blocks/prototype";
 import { Button, cx } from "./ui";
 import { PaneHandle, Toggle, useSortable } from "./editing";
 
@@ -34,6 +34,7 @@ export function PrototypeEditor({ prototypes, onChange, initialId, onClose, task
   tasks?: FlowTask[]; initialTaskId?: string; onTaskFlow?: (taskId: string, flow: ProtoFlow) => void;
 }) {
   const [taskId, setTaskId] = useState(initialTaskId ?? "");
+  const [route, setRoute] = useState(0);   // the route being edited: 0 = main (A), then the alternatives
   const [protoId, setProtoId] = useState(initialId || prototypes[0]?.id || "");
   const proto = prototypes.find((p) => p.id === protoId) ?? prototypes[0];
   const [screenId, setScreenId] = useState(proto?.screens[0]?.id ?? "");
@@ -72,7 +73,8 @@ export function PrototypeEditor({ prototypes, onChange, initialId, onClose, task
   const taskScope = protoTasks.find((x) => x.id === taskId) ?? protoTasks[0];
   const view = taskScope ? { ...proto, flow: taskScope.flow ?? { items: [] } } : proto;
   const setFlow = (flow: ProtoFlow) => (taskScope && onTaskFlow ? onTaskFlow(taskScope.id, flow) : setProto({ flow }));
-  const flowScope = { tasks: protoTasks, value: taskScope?.id ?? "", onPick: setTaskId };
+  const flowScope = { tasks: protoTasks, value: taskScope?.id ?? "", onPick: (id: string) => { setTaskId(id); setRoute(0); } };
+  const routeIdx = Math.min(route, normalizeFlow(view.flow).routes?.length ?? 0);
   const setScreens = (screens: Screen[]) => setProto({ screens });
   const setScreen = (id: string, p: Partial<Screen>) => setScreens(proto.screens.map((s) => (s.id === id ? { ...s, ...p } : s)));
   const removeScreen = (id: string) => {
@@ -222,8 +224,8 @@ export function PrototypeEditor({ prototypes, onChange, initialId, onClose, task
               else if ((route && !cur.route) || (trail?.length && !cur.trail)) setScreen(id, { ...(route && !cur.route ? { route } : {}), ...(trail?.length && !cur.trail ? { trail } : {}) });   // completa datos de pantallas detectadas antes
             }} onClick={(screen, label) => {
               if (!recording || !label) return;
-              const f = normalizeFlow(view.flow);
-              setFlow({ ...f, items: [...f.items, { id: uid(), kind: "tap", label, ...(screen ? { screen: htmlScreenId(screen) } : {}) }] });
+              const f = normalizeFlow(view.flow), cur = routeItems(f, routeIdx);   // recorded taps go to the route being edited
+              setFlow(setRouteItems(f, routeIdx, { items: [...cur.items, { id: uid(), kind: "tap", label, ...(screen ? { screen: htmlScreenId(screen) } : {}) }] }));
             }} />
           ) : link ? (
             <LinkCanvas proto={proto} />
@@ -269,7 +271,7 @@ export function PrototypeEditor({ prototypes, onChange, initialId, onClose, task
         {/* Propiedades */}
         {showRight && <aside className="shrink-0 overflow-y-auto border-l border-line bg-surface p-5" style={{ width: rightPane.width }}>
           {html ? (
-            <HtmlHelp proto={view} scope={flowScope} onFlow={setFlow} recording={recording} onRecord={setRecording} />
+            <HtmlHelp proto={view} scope={flowScope} route={routeIdx} onRoute={setRoute} onFlow={setFlow} recording={recording} onRecord={setRecording} />
           ) : link ? (
             <LinkHelp />
           ) : play ? (
@@ -576,14 +578,27 @@ function LinkHelp() {
 }
 
 /** Flujo del prototipo: una lista ordenada de pantallas y toques; cualquiera puede ser el inicio o la meta. */
-function FlowEditor({ proto, onChange, recording, onRecord }: { proto: Prototype; onChange: (f: ProtoFlow) => void; recording: boolean; onRecord: (v: boolean) => void }) {
+/**
+ * The question's flow as routes: A is the main route and holds the start; B, C… are alternative routes that share that start
+ * and have their own steps and goal. Reaching the goal of any route completes the task.
+ */
+function FlowEditor({ proto, route, onRoute, onChange, recording, onRecord }: { proto: Prototype; route: number; onRoute: (k: number) => void; onChange: (f: ProtoFlow) => void; recording: boolean; onRecord: (v: boolean) => void }) {
   const f = normalizeFlow(proto.flow);
   const [manual, setManual] = useState("");
   const name = (id?: string) => proto.screens.find((s) => s.id === id)?.name ?? "?";
-  const set = (patch: Partial<ProtoFlow>) => onChange({ ...f, ...patch });
-  const items = f.items;
-  const remove = (id: string) => set({ items: items.filter((i) => i.id !== id), startId: f.startId === id ? undefined : f.startId, goalId: f.goalId === id ? undefined : f.goalId });
+  const alts = f.routes ?? [];
+  const cur = routeItems(f, route), main = route === 0;
+  const set = (patch: { items?: FlowItem[]; goalId?: string; startId?: string }) => onChange(setRouteItems(f, route, patch));
+  const items = cur.items;
+  const startItem = f.items.find((i) => i.id === f.startId);
+  const remove = (id: string) => set({ items: items.filter((i) => i.id !== id), goalId: cur.goalId === id ? undefined : cur.goalId, ...(main ? { startId: f.startId === id ? undefined : f.startId } : {}) });
   const move = (i: number, d: -1 | 1) => { const n = [...items]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; set({ items: n }); };
+  const addRoute = () => {
+    const empty = alts.findIndex((r) => !r.items.length);   // reuse an empty route rather than stacking blank ones
+    if (empty >= 0) { onRoute(empty + 1); return; }
+    onChange({ ...f, routes: [...alts, { id: uid(), items: [] }] }); onRoute(alts.length + 1);
+  };
+  const dropRoute = () => { onChange({ ...f, routes: alts.filter((_, i) => i !== route - 1) }); onRoute(route - 1); };
   const addTap = () => { const label = manual.trim(); if (!label) return; set({ items: [...items, { id: uid(), kind: "tap", label }] }); setManual(""); };
   const unused = proto.screens.filter((s) => !items.some((i) => i.kind === "screen" && i.screen === s.id));
   const icon = "focus-ring shrink-0 rounded p-0.5 text-ink-3 hover:text-ink disabled:opacity-30";
@@ -596,12 +611,29 @@ function FlowEditor({ proto, onChange, recording, onRecord }: { proto: Prototype
           <Circle size={9} className={cx(recording && "animate-pulse fill-current")} /> {recording ? t("Detener") : t("Grabar toques")}
         </button>
       </div>
+      {(alts.length > 0 || f.items.length > 0) && (
+        <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label={t("Rutas")}>
+          {[f.items, ...alts.map((r) => r.items)].map((its, k) => (
+            <button key={k} type="button" role="tab" aria-selected={route === k} onClick={() => onRoute(k)}
+              className={cx("focus-ring rounded-md px-2 py-1 text-[11px] font-semibold", route === k ? "bg-accent text-on-accent" : "bg-surface text-ink-2 ring-1 ring-line hover:text-ink")}>
+              {t("Ruta {a}", { a: routeLetter(k) })} <span className="font-normal opacity-80">· {its.length}</span>
+            </button>
+          ))}
+          <button type="button" onClick={addRoute} className="focus-ring flex items-center gap-0.5 rounded-md px-1.5 py-1 text-[11px] font-semibold text-accent hover:underline"><Plus size={11} /> {t("Ruta alternativa")}</button>
+        </div>
+      )}
+      {!main && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface px-2.5 py-2 text-[12px] text-ink-2 ring-1 ring-line">
+          <span>{t("Otra forma de completar la tarea: empieza igual que la ruta A")}{startItem && <> (<Flag size={10} className="inline text-accent" /> {startItem.kind === "screen" ? name(startItem.screen) : startItem.label})</>}{t(", con sus propios pasos y meta.")}</span>
+          <button type="button" onClick={dropRoute} className="ml-auto font-medium text-bad hover:underline">{t("Eliminar ruta")}</button>
+        </p>
+      )}
       {items.length === 0 ? (
         <p className="text-[12px] text-ink-3">{recording ? t("Toca elementos en el preview: cada uno se agrega aquí.") : t("Agrega pantallas o toques en el orden que debe seguir el participante.")}</p>
       ) : (
         <ol className="space-y-1">
           {items.map((it, i) => {
-            const isStart = f.startId === it.id, isGoal = f.goalId === it.id;
+            const isStart = main && f.startId === it.id, isGoal = cur.goalId === it.id;
             return (
               <li key={it.id} className="rounded-lg bg-surface px-2.5 py-2 text-[12px] ring-1 ring-line">
                 <div className="flex items-center gap-2">
@@ -613,12 +645,12 @@ function FlowEditor({ proto, onChange, recording, onRecord }: { proto: Prototype
                   <button type="button" className={cx(icon, "hover:text-bad")} aria-label={t("Quitar")} title={t("Quitar")} onClick={() => remove(it.id)}><X size={14} /></button>
                 </div>
                 <div className="mt-1.5 flex gap-1 pl-6">
-                  <button type="button" aria-pressed={isStart} onClick={() => set({ startId: isStart ? undefined : it.id, goalId: isGoal ? undefined : f.goalId })}
+                  {main && <button type="button" aria-pressed={isStart} onClick={() => set({ startId: isStart ? undefined : it.id, goalId: isGoal ? undefined : f.goalId })}
                     title={t("El participante empieza aquí: al abrir la tarea, el prototipo se mueve a esta pantalla.")}
                     className={cx("focus-ring flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold", isStart ? "bg-accent-soft text-accent-ink ring-1 ring-accent/40" : "text-ink-3 ring-1 ring-line hover:text-ink")}>
                     <Flag size={11} /> {t("Inicio del flujo")}
-                  </button>
-                  <button type="button" aria-pressed={isGoal} onClick={() => set({ goalId: isGoal ? undefined : it.id, startId: isStart ? undefined : f.startId })}
+                  </button>}
+                  <button type="button" aria-pressed={isGoal} onClick={() => set({ goalId: isGoal ? undefined : it.id, ...(main ? { startId: isStart ? undefined : f.startId } : {}) })}
                     title={t("La tarea termina con éxito al llegar aquí (o al tocar este elemento).")}
                     className={cx("focus-ring flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold", isGoal ? "bg-good-soft text-good ring-1 ring-good/40" : "text-ink-3 ring-1 ring-line hover:text-ink")}>
                     <Target size={11} /> {t("Meta")}
@@ -639,7 +671,7 @@ function FlowEditor({ proto, onChange, recording, onRecord }: { proto: Prototype
         <Button size="sm" variant="ghost" icon={<Plus size={13} />} disabled={!manual.trim()} onClick={addTap} aria-label={t("Agregar toque")} />
       </div>
       <label className="block text-[12px] text-ink-2">{t("Instrucciones para el participante")}
-        <textarea className="field mt-1 min-h-16 text-[12px]" value={f.instructions ?? ""} onChange={(e) => set({ instructions: e.target.value })} />
+        <textarea className="field mt-1 min-h-16 text-[12px]" value={f.instructions ?? ""} onChange={(e) => onChange({ ...f, instructions: e.target.value })} />
       </label>
     </div>
   );
@@ -689,8 +721,8 @@ function HtmlCanvas({ proto, onScreen, onClick, recording }: { proto: Prototype;
 const CLAUDE_PROMPT = "Agrega el atributo data-screen=\"Nombre de la pantalla\" al contenedor principal de cada pantalla o vista de este prototipo, incluidas las pestañas y subvistas (por ejemplo data-screen=\"Carrito\" o data-screen=\"Oportunidad · Checklist\"), con nombres cortos y únicos. Haz que cada pantalla se pueda abrir directamente con la URL (#nombre-de-la-pantalla), sin pasar por el login. Entrégamelo como un solo archivo .html que funcione sin servidor.";
 
 /** scope: which flow is edited, the shared one ("") or one question's own; the picker lists the questions using this prototype. */
-function HtmlHelp({ proto, scope, onFlow, recording, onRecord }: {
-  proto: Prototype; scope: { tasks: FlowTask[]; value: string; onPick: (id: string) => void }; onFlow: (f: ProtoFlow) => void; recording: boolean; onRecord: (v: boolean) => void;
+function HtmlHelp({ proto, scope, route, onRoute, onFlow, recording, onRecord }: {
+  proto: Prototype; scope: { tasks: FlowTask[]; value: string; onPick: (id: string) => void }; route: number; onRoute: (k: number) => void; onFlow: (f: ProtoFlow) => void; recording: boolean; onRecord: (v: boolean) => void;
 }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -718,7 +750,7 @@ function HtmlHelp({ proto, scope, onFlow, recording, onRecord }: {
           </div>
         );
       })()}
-      {proto.screens.length > 0 && <FlowEditor proto={proto} onChange={onFlow} recording={recording} onRecord={onRecord} />}
+      {proto.screens.length > 0 && <FlowEditor proto={proto} route={route} onRoute={onRoute} onChange={onFlow} recording={recording} onRecord={onRecord} />}
       <p className="text-[13px]">{t("Navégalo como un participante: cada pantalla y cada clic quedan registrados.")}</p>
       <div>
         <p className="mb-1.5 text-[13px] font-medium text-ink">{t("Cómo se detectan las pantallas")}</p>

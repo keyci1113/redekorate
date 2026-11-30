@@ -3,7 +3,7 @@ import type { Block } from "./types";
 import { parseTree } from "./types";
 import { blockDef, isStructural } from "./registry";
 import type { StudySettings } from "../lib/settings";
-import { resolveTask } from "./prototype";
+import { hasAnyGoal, resolveTask } from "./prototype";
 import { noopLogic } from "./review";
 
 export interface Issue { level: "error" | "warning"; blockId?: string; message: string }
@@ -65,7 +65,7 @@ export function validateStudy(blocks: Block[], settings: StudySettings = {}): Is
       if (!p) err(b, t("{a}: elige o crea el prototipo que se usará.", { a: name }));
       else if (p.kind === "html") {
         if (!p.html?.url) err(b, t("{a}: sube el archivo HTML del prototipo \"{b}\".", { a: name, b: p.name }));
-        else if (!tb.goalScreens.length && !tb.goalClick) warn(b, t("{a}: sin meta, el éxito no se verifica: solo cuenta lo que el participante declare.", { a: name }));
+        else if (!hasAnyGoal(tb)) warn(b, t("{a}: sin meta, el éxito no se verifica: solo cuenta lo que el participante declare.", { a: name }));
       }
       else if (p.kind === "link") {
         // Un link no tiene pantallas: solo hace falta la URL. El éxito siempre es autodeclarado.
