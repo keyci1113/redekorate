@@ -141,7 +141,13 @@ function Run({ slug, blocks, settings, preview }: { slug: string; blocks: Block[
 
   const atEnd = finished || block?.type === "thank_you";
   const progress = atEnd ? 1 : blocks.length > 1 ? i / (blocks.length - 1) : 0;
-  const autoAdvance = block?.type === "five_second" || block?.type === "first_click" || block?.type === "prototype_task" || block?.type === "timed_task";
+  // Whether the current block already had an answer when the participant arrived (they came back to it with "Back").
+  const visit = useRef<{ i: number; answered: boolean }>({ i: -1, answered: false });
+  if (visit.current.i !== i) visit.current = { i, answered: !!block && values[block.id] !== undefined };
+  // A finished task advances on its own only the first time. Back on it, its result screen would wait forever,
+  // so it gets the usual Back / Next buttons instead (the result is kept; the task is not run again).
+  const revisitedTask = visit.current.answered && (block?.type === "prototype_task" || block?.type === "timed_task");
+  const autoAdvance = !revisitedTask && (block?.type === "five_second" || block?.type === "first_click" || block?.type === "prototype_task" || block?.type === "timed_task");
 
   return (
     <div className="flex min-h-full flex-col" style={brandStyle(settings) as CSSProperties}>
