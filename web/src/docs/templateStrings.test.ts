@@ -5,7 +5,8 @@ import type { DocTemplate } from "./types";
 
 /** Templates whose every visible string is checked. Older templates predate this test; add a kind here when you touch it. */
 const CHECKED = new Set(["prototype_share", "critique_brief", "design_quality_bar", "accessibility_review", "sameness_check",
-  "handoff_spec", "ds_change_record", "ds_rules", "accessible_sessions"]);
+  "handoff_spec", "ds_change_record", "ds_rules", "accessible_sessions", "problem_framing", "heart_metrics", "product_context",
+  "prototype_brief", "self_critique", "ux_debt", "design_review_deck", "stakeholder_feedback", "impact_writeup"]);
 
 /** Every string a template shows through T(): its card, its instructions and each section's labels. */
 function strings(t: DocTemplate): string[] {

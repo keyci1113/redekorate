@@ -1,4 +1,4 @@
-import { Accessibility, BadgeCheck, BookMarked, Fingerprint, History, MessageSquareQuote, PackageCheck, PersonStanding, Presentation, BookOpenCheck, Timer, Brain, Lightbulb, PenTool, Briefcase, ClipboardList, Compass, Eye, FileText, Gauge, Heart, LayoutGrid, Map, MessagesSquare, Network, NotebookPen, Route, ScanSearch, UserRound, UsersRound, Workflow } from "lucide-react";
+import { Activity, Bug, Crosshair, FileCode2, FlaskConical, ListTodo, ScanEye, TrendingUp, Vote, Accessibility, BadgeCheck, BookMarked, Fingerprint, History, MessageSquareQuote, PackageCheck, PersonStanding, Presentation, BookOpenCheck, Timer, Brain, Lightbulb, PenTool, Briefcase, ClipboardList, Compass, Eye, FileText, Gauge, Heart, LayoutGrid, Map, MessagesSquare, Network, NotebookPen, Route, ScanSearch, UserRound, UsersRound, Workflow } from "lucide-react";
 import type { DocCategory, DocData, DocTemplate, Entry, Note, RowGroup } from "./types";
 import type { Lang } from "../lib/i18n";
 import { uid } from "../lib/hooks";
@@ -1018,8 +1018,251 @@ const dsRules: DocTemplate = {
   }),
 };
 
-export const DOC_TEMPLATES: DocTemplate[] = [blueprint, protoPersona, personaCanvas, personaProfile, journey, affinity, empathyMap, stakeholderMap, scamper, crazyEights, cognitiveMap, userFlow, serviceBlueprint, jtbd, interviews, aeiou, observation, timeStudy, diaryStudy, script, results, heuristic, accessibleSessions,
-  prototypeShare, critiqueBrief, qualityBar, a11yReview, sameness, handoffSpec, dsChange, dsRules];
+// ───────────────────────────────────────── Planning: framing, HEART, product context
+const problemFraming: DocTemplate = {
+  kind: "problem_framing", name: "Brief de definición del problema", category: "Planeación", icon: <Crosshair size={18} />,
+  description: "Una página que define el problema antes de buscar soluciones: para quién, qué pasa hoy, por qué importa, qué no sabemos y cómo sabremos que se resolvió.",
+  purpose: "Para que todo el equipo resuelva el mismo problema",
+  question: "¿Qué problema estamos resolviendo, para quién y por qué ahora?",
+  instructions: ["Escribe el problema sin mencionar una solución", "Respalda cada afirmación con evidencia o márcala como supuesto", "Termina con una pregunta “¿Cómo podríamos…?”", "Compártelo y pide que lo corrijan antes de diseñar"],
+  sections: [
+    { id: "statement", type: "text", title: "El problema en una frase", prompt: "[Usuario] necesita [necesidad] porque [razón], pero hoy [obstáculo].", span: 12, rows: 2 },
+    { id: "who", type: "list", title: "Para quién", span: 6 },
+    { id: "today", type: "list", title: "Qué pasa hoy", prompt: "Cómo lo resuelven hoy y qué les cuesta.", span: 6 },
+    { id: "evidence", type: "list", title: "Evidencia", prompt: "Datos, citas, tickets o estudios que muestran el problema.", span: 6 },
+    { id: "assumptions", type: "list", title: "Supuestos", prompt: "Lo que creemos pero no hemos comprobado.", span: 6 },
+    { id: "why_now", type: "text", title: "Por qué importa ahora", span: 6, rows: 3 },
+    { id: "constraints", type: "list", title: "Restricciones", span: 6 },
+    { id: "out_of_scope", type: "list", title: "Fuera de alcance", span: 6 },
+    { id: "success", type: "list", title: "Cómo sabremos que se resolvió", span: 6 },
+    { id: "hmw", type: "list", title: "¿Cómo podríamos…?", span: 12 },
+  ],
+  example: (lang) => ({
+    statement: L(lang, "Los gerentes de tienda necesitan cuadrar la caja en menos de 10 minutos porque cierran solos, pero hoy les toma 35 y cometen errores.", "Store managers need to balance the register in under 10 minutes because they close alone, but today it takes 35 and they make mistakes."),
+    who: [L(lang, "Gerentes de tienda pequeña que cierran solos", "Small-store managers who close alone")],
+    today: [L(lang, "Cuentan a mano y pasan los totales a una hoja de cálculo", "They count by hand and copy totals into a spreadsheet")],
+    evidence: [L(lang, "40% de los tickets de soporte de noviembre son sobre el cierre", "40% of November support tickets are about closing")],
+    assumptions: [L(lang, "El error viene de pasar los totales a mano", "The errors come from copying totals by hand")],
+    success: [L(lang, "Cierre en menos de 10 minutos para el 80% de las tiendas", "Closing under 10 minutes for 80% of stores")],
+    hmw: [L(lang, "¿Cómo podríamos hacer que la caja se cuadre sola al cerrar?", "How might we make the register balance itself at closing?")],
+  }),
+};
+
+const HEART = (lang: Lang): RowGroup[] => (lang === "en"
+  ? [["H", "Happiness"], ["E", "Engagement"], ["A", "Adoption"], ["R", "Retention"], ["T", "Task success"]]
+  : [["H", "Felicidad (Happiness)"], ["E", "Participación (Engagement)"], ["A", "Adopción (Adoption)"], ["R", "Retención (Retention)"], ["T", "Éxito en la tarea (Task success)"]]
+).map(([letter, title]) => ({ id: uid(), letter, title, rows: rows(lang === "en"
+  ? ["Goal: what do we want to happen?", "Signal: what user behavior or attitude shows it?", "Metric: how do we count it?", "Target and time frame", "Source: where does the data come from?"]
+  : ["Objetivo: ¿qué queremos que pase?", "Señal: ¿qué comportamiento o actitud lo muestra?", "Métrica: ¿cómo lo contamos?", "Meta y plazo", "Fuente: ¿de dónde sale el dato?"]) }));
+
+const heartMetrics: DocTemplate = {
+  kind: "heart_metrics", name: "Plan de métricas HEART", category: "Planeación", icon: <Activity size={18} />,
+  description: "Acuerda cómo medir el éxito con el marco HEART de Google: Felicidad, Participación, Adopción, Retención y Éxito en la tarea, cada una de objetivo a señal a métrica.",
+  purpose: "Para acordar qué es el éxito antes de diseñar, y medirlo igual después",
+  question: "¿Cómo sabremos que el diseño funcionó?",
+  instructions: ["Elige solo las dimensiones que importan para este proyecto; deja las demás vacías", "Ve en orden: objetivo, luego señal, luego métrica", "Pon una meta con plazo a cada métrica", "Revisa que cada dato se pueda medir hoy o anota qué falta"],
+  credit: "Marco HEART de Kerry Rodden, Hilary Hutchinson y Xin Fu (Google)",
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "product", label: "Producto o funcionalidad" }, { id: "owner", label: "Responsable" }, { id: "review", label: "Fecha de revisión", date: "one" }] },
+    { id: "heart", type: "rowgroups", title: "Objetivos, señales y métricas", span: 12 },
+    { id: "baseline", type: "list", title: "Línea base actual", prompt: "Dónde están hoy las métricas, para comparar después.", span: 6 },
+    { id: "gaps", type: "list", title: "Lo que todavía no podemos medir", span: 6 },
+  ],
+  init: (lang) => ({ heart: HEART(lang) }),
+  example: (lang) => ({
+    heart: (() => {
+      const g = HEART(lang);
+      g[4].rows[0].answer = L(lang, "Cerrar caja sin ayuda", "Close the register without help");
+      g[4].rows[1].answer = L(lang, "Cierres completados sin llamar a soporte", "Closings completed without calling support");
+      g[4].rows[2].answer = L(lang, "% de cierres sin ticket de soporte en 24 h", "% of closings with no support ticket within 24 h");
+      g[4].rows[3].answer = L(lang, "90% en 3 meses", "90% within 3 months");
+      return g;
+    })(),
+    baseline: [L(lang, "62% de cierres sin ticket", "62% of closings without a ticket")],
+    gaps: [L(lang, "No registramos cuánto tarda cada cierre", "We don't log how long each closing takes")],
+  }),
+};
+
+const productContext: DocTemplate = {
+  kind: "product_context", name: "Archivo de contexto del producto", category: "Planeación", icon: <FileCode2 size={18} />,
+  description: "Lo esencial del producto en un solo lugar: qué es, para quién, cómo funciona, palabras propias, restricciones y links. Para el equipo y para darle contexto a una IA.",
+  purpose: "Para que cualquier persona o IA entienda el producto sin preguntar lo mismo cada vez",
+  question: "¿Qué necesita saber alguien nuevo para trabajar en este producto?",
+  instructions: ["Escribe para alguien que no conoce el producto", "Usa las palabras que usan tus usuarios", "Mantenlo corto: liga a los documentos largos en vez de copiarlos", "Descárgalo como Markdown y agrégalo a tu proyecto (por ejemplo, CLAUDE.md) para darle contexto a una IA"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "product", label: "Producto" }, { id: "owner", label: "Responsable" }, { id: "updated", label: "Última revisión", date: "one" }] },
+    { id: "what", type: "text", title: "Qué es", prompt: "El producto en dos o tres frases.", span: 12, rows: 3 },
+    { id: "users", type: "entries", title: "Usuarios principales", span: 12, nameLabel: "Tipo de usuario", bodyLabel: "Qué necesita, cuándo usa el producto y qué le importa", addLabel: "Agregar usuario" },
+    { id: "jobs", type: "list", title: "Lo que la gente viene a hacer", span: 6 },
+    { id: "flows", type: "list", title: "Flujos principales", span: 6 },
+    { id: "glossary", type: "entries", title: "Glosario", span: 12, nameLabel: "Término", bodyLabel: "Qué significa aquí", addLabel: "Agregar término" },
+    { id: "constraints", type: "list", title: "Restricciones", prompt: "Técnicas, legales, de marca o de negocio.", span: 6 },
+    { id: "metrics", type: "list", title: "Métricas que importan", span: 6 },
+    { id: "links", type: "links", title: "Links clave", span: 12 },
+  ],
+  example: (lang) => ({
+    what: L(lang, "App de punto de venta para tiendas pequeñas: registra ventas, controla inventario y cuadra la caja al cerrar.", "Point-of-sale app for small stores: logs sales, tracks stock and balances the register at closing."),
+    users: entries([L(lang, "Gerente de tienda", "Store manager"), L(lang, "Abre y cierra la tienda, a menudo solo. Le importa terminar rápido y sin errores.", "Opens and closes the store, often alone. Cares about finishing fast and without errors.")]),
+    glossary: entries([L(lang, "Corte", "Cut-off"), L(lang, "El cierre de caja del día, con su reporte.", "The day's register closing, with its report.")]),
+  }),
+};
+
+// ───────────────────────────────────────── Design: brief, self-critique, debt, review, feedback, impact
+const prototypeBrief: DocTemplate = {
+  kind: "prototype_brief", name: "Brief del prototipo", category: "Diseño", icon: <FlaskConical size={18} />,
+  description: "Para qué es el prototipo antes de hacerlo: la pregunta que responde, para quién, qué tan fiel, qué incluye y qué no.",
+  purpose: "Para construir solo lo necesario para responder una pregunta",
+  question: "¿Qué pregunta tiene que responder este prototipo?",
+  instructions: ["Empieza por la pregunta, no por las pantallas", "Elige la fidelidad más baja que la responda", "Escribe qué no incluye para no construir de más", "Al terminar, liga el prototipo y anota qué se aprendió"],
+  sections: [
+    { id: "question", type: "text", title: "La pregunta que responde", span: 12, rows: 2 },
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "audience", label: "Quién lo va a usar", placeholder: "Participantes, stakeholders, desarrollo…" }, { id: "fidelity", label: "Fidelidad", placeholder: "Papel, wireframe, alta fidelidad, código" }, { id: "tool", label: "Herramienta", placeholder: "Figma, Figma Make, Claude…" }, { id: "owner", label: "Responsable" }, { id: "due", label: "Fecha", date: "one" }] },
+    { id: "in_scope", type: "list", title: "Qué incluye", span: 6 },
+    { id: "out_of_scope", type: "list", title: "Qué no incluye", span: 6 },
+    { id: "success", type: "list", title: "Qué nos diría que funciona", span: 6 },
+    { id: "risks", type: "list", title: "Supuestos que pone a prueba", span: 6 },
+    { id: "links", type: "links", title: "El prototipo", span: 12 },
+    { id: "learned", type: "list", title: "Qué aprendimos", span: 12 },
+  ],
+  example: (lang) => ({
+    question: L(lang, "¿La gente encuentra cómo pagar con una tarjeta guardada sin ayuda?", "Can people find how to pay with a saved card without help?"),
+    meta: { audience: L(lang, "6 clientes frecuentes", "6 frequent customers"), fidelity: L(lang, "Alta fidelidad, solo el checkout", "High fidelity, checkout only"), tool: "Figma", owner: "", due: "" },
+    in_scope: [L(lang, "Carrito, pago y confirmación", "Cart, payment and confirmation")],
+    out_of_scope: [L(lang, "Registro e inicio de sesión", "Sign-up and sign-in")],
+    success: [L(lang, "5 de 6 pagan con la tarjeta guardada en menos de un minuto", "5 of 6 pay with the saved card in under a minute")],
+  }),
+};
+
+const SELF_CRITIQUE = (lang: Lang) => checks(lang === "en" ? [
+  ["The problem", ["I can say in one sentence what problem this solves", "It solves that problem and not a different one", "I know what I'm giving up with this direction"]],
+  ["The design", ["The most important thing on each screen is obvious in 5 seconds", "There's one primary action per screen", "Every state is designed: empty, loading, error", "It uses the design system or says why not", "It works with real content and long text"]],
+  ["The people", ["Someone new can complete the main task without help", "It's accessible: contrast, focus, labels", "I'd be comfortable defending it in front of a user"]],
+] : [
+  ["El problema", ["Puedo decir en una frase qué problema resuelve", "Resuelve ese problema y no otro", "Sé a qué renuncio con esta dirección"]],
+  ["El diseño", ["Lo más importante de cada pantalla se ve en 5 segundos", "Hay una sola acción principal por pantalla", "Todos los estados están diseñados: vacío, cargando, error", "Usa el design system o dice por qué no", "Funciona con contenido real y textos largos"]],
+  ["Las personas", ["Alguien nuevo puede completar la tarea principal sin ayuda", "Es accesible: contraste, foco, etiquetas", "Me sentiría cómodo defendiéndolo frente a un usuario"]],
+]);
+
+const selfCritique: DocTemplate = {
+  kind: "self_critique", name: "Autocrítica del diseño", category: "Diseño", icon: <ScanEye size={18} />,
+  description: "Revisa tu propio diseño con preguntas honestas antes de mostrarlo: qué funciona, qué no y qué vas a cambiar.",
+  purpose: "Para llegar a la crítica con los problemas obvios ya resueltos",
+  question: "Si alguien más hubiera hecho este diseño, ¿qué le dirías?",
+  instructions: ["Deja pasar un rato antes de revisarlo", "Contesta Sí o No con honestidad; un No es información, no un fracaso", "Anota lo más débil del diseño, aunque no sepas cómo arreglarlo", "Decide qué cambias ahora y qué llevas como pregunta a la crítica"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "design", label: "Diseño revisado" }, { id: "stage", label: "Etapa", placeholder: "Exploración, concepto, listo para revisión…" }, { id: "date", label: "Fecha", date: "one" }] },
+    { id: "designs", type: "links", title: "Diseño revisado", span: 12 },
+    { id: "checks", type: "rowgroups", addGroups: true, title: "Preguntas", span: 12 },
+    { id: "strongest", type: "list", title: "Lo más fuerte", span: 6 },
+    { id: "weakest", type: "list", title: "Lo más débil", span: 6 },
+    { id: "fix_now", type: "list", title: "Lo que cambio ahora", span: 6 },
+    { id: "ask", type: "list", title: "Lo que llevo como pregunta a la crítica", span: 6 },
+  ],
+  init: (lang) => ({ checks: SELF_CRITIQUE(lang) }),
+  example: (lang) => ({
+    strongest: [L(lang, "El resumen del pedido se entiende de un vistazo", "The order summary reads at a glance")],
+    weakest: [L(lang, "El estado de error del pago es solo un texto rojo", "The payment error state is just red text")],
+    fix_now: [L(lang, "Diseñar el error con qué pasó y qué hacer", "Design the error with what happened and what to do")],
+    ask: [L(lang, "¿Mostrar la tarjeta guardada abierta o cerrada?", "Show the saved card expanded or collapsed?")],
+  }),
+};
+
+const uxDebt: DocTemplate = {
+  kind: "ux_debt", name: "Registro de deuda de UX", category: "Diseño", icon: <Bug size={18} />,
+  description: "Los problemas pequeños de experiencia que se ven pero nunca se priorizan: dónde están, a quién afectan, cuánto cuesta arreglarlos y su estado.",
+  purpose: "Para que los problemas pequeños no se pierdan y se arreglen de a poco",
+  question: "¿Qué problemas de experiencia conocemos y todavía no arreglamos?",
+  instructions: ["Un problema por entrada, con dónde ocurre", "Anota impacto (alto, medio, bajo) y esfuerzo para arreglarlo", "Prioriza lo de alto impacto y poco esfuerzo", "Cuando entre a desarrollo, conviértelo en ticket y anota su número"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "product", label: "Producto o área" }, { id: "owner", label: "Responsable" }, { id: "review", label: "Próxima revisión", date: "one" }] },
+    { id: "debt", type: "entries", title: "Deuda registrada", span: 12, nameLabel: "Problema y dónde ocurre", bodyLabel: "A quién afecta, impacto, esfuerzo, estado y ticket", addLabel: "Agregar problema" },
+    { id: "quick_wins", type: "list", title: "Arreglos rápidos (alto impacto, poco esfuerzo)", span: 6 },
+    { id: "fixed", type: "list", title: "Arreglado", span: 6 },
+  ],
+  example: (lang) => ({
+    debt: entries(
+      [L(lang, "El buscador no encuentra productos con acento", "Search doesn't find products with accents"), L(lang, "Todos los usuarios · Impacto alto · Esfuerzo bajo · Pendiente", "All users · High impact · Low effort · Open")],
+      [L(lang, "Fechas en formato distinto en reportes y pedidos", "Different date formats in reports and orders"), L(lang, "Gerentes · Impacto medio · Esfuerzo bajo · Ticket #142", "Managers · Medium impact · Low effort · Ticket #142")],
+    ),
+    quick_wins: [L(lang, "Buscador sin distinguir acentos", "Accent-insensitive search")],
+  }),
+};
+
+const reviewDeck: DocTemplate = {
+  kind: "design_review_deck", name: "Revisión de diseño para decidir", category: "Diseño", icon: <Vote size={18} />,
+  description: "Lleva un diseño a revisión para obtener una decisión: qué decidir, las opciones con sus pros y contras, tu recomendación y lo que se decidió.",
+  purpose: "Para que una revisión termine con una decisión y no solo con comentarios",
+  question: "¿Qué decisión necesitas que tomen, y quién la toma?",
+  instructions: ["Empieza por la decisión que necesitas, en una frase", "Muestra dos o tres opciones reales, cada una con lo que gana y lo que cuesta", "Da tu recomendación y por qué", "Anota la decisión, quién la tomó y cuándo"],
+  sections: [
+    { id: "decision", type: "text", title: "La decisión que necesitamos", span: 12, rows: 2 },
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "decider", label: "Quién decide" }, { id: "by", label: "Fecha límite", date: "one" }, { id: "presenter", label: "Presenta" }] },
+    { id: "context", type: "text", title: "Contexto", prompt: "El problema, lo que aprendimos y por qué hay que decidir ahora.", span: 12, rows: 4 },
+    { id: "options", type: "entries", title: "Opciones", span: 12, nameLabel: "Opción", bodyLabel: "Qué gana, qué cuesta y qué riesgo tiene", addLabel: "Agregar opción" },
+    { id: "designs", type: "links", title: "Diseños", span: 12 },
+    { id: "recommendation", type: "text", title: "Recomendación", span: 12, rows: 3 },
+    { id: "outcome", type: "fields", title: "Decisión", span: 12, cols: 3, fields: [{ id: "chosen", label: "Qué se decidió" }, { id: "who", label: "Quién decidió" }, { id: "when", label: "Cuándo", date: "one" }] },
+    { id: "next", type: "list", title: "Siguientes pasos", span: 12 },
+  ],
+  example: (lang) => ({
+    decision: L(lang, "¿Lanzamos el checkout en una sola página o en tres pasos?", "Do we launch the checkout as one page or three steps?"),
+    options: entries(
+      [L(lang, "Una página", "One page"), L(lang, "Más rápido en pruebas (−20 s). Cuesta rehacer la validación. Riesgo: se ve largo en móvil.", "Faster in tests (−20 s). Costs rebuilding validation. Risk: looks long on mobile.")],
+      [L(lang, "Tres pasos", "Three steps"), L(lang, "Reusa lo que hay. Cuesta más abandono en el paso 2.", "Reuses what exists. Costs more drop-off at step 2.")],
+    ),
+    recommendation: L(lang, "Una página: 5 de 6 participantes terminaron más rápido y nadie se perdió.", "One page: 5 of 6 participants finished faster and nobody got lost."),
+  }),
+};
+
+const stakeholderFeedback: DocTemplate = {
+  kind: "stakeholder_feedback", name: "Registro de comentarios de stakeholders", category: "Diseño", icon: <ListTodo size={18} />,
+  description: "Junta los comentarios de stakeholders en un solo lugar y ordénalos: qué haremos, qué consideraremos, qué queda para después y qué no.",
+  purpose: "Para responder a cada comentario con una decisión y no perder ninguno",
+  question: "¿Qué nos pidieron, y qué vamos a hacer con cada cosa?",
+  instructions: ["Registra cada comentario con quién lo dio y cuándo", "Escribe lo que dijo, no tu interpretación", "Ordénalo en una de las cuatro columnas", "Responde a quien lo dio con lo que decidiste"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "project", label: "Proyecto o diseño" }, { id: "round", label: "Ronda de revisión" }, { id: "dates", label: "Fechas", date: "many" }] },
+    { id: "log", type: "entries", title: "Comentarios", span: 12, nameLabel: "Quién, cuándo y sobre qué parte", bodyLabel: "Lo que dijo, tal cual", addLabel: "Agregar comentario" },
+    { id: "act", type: "notes", color: "green", title: "Lo haremos", span: 6 },
+    { id: "consider", type: "notes", color: "blue", title: "Lo consideraremos", span: 6 },
+    { id: "later", type: "notes", color: "yellow", title: "Para después", span: 6 },
+    { id: "decline", type: "notes", color: "pink", title: "No lo haremos (y por qué)", span: 6 },
+  ],
+  example: (lang) => ({
+    log: entries([L(lang, "Dirección comercial · 3 dic · pantalla de inicio", "Sales lead · Dec 3 · home screen"), L(lang, "\"Los clientes nuevos no saben que existe el plan anual\"", "\"New customers don't know the annual plan exists\"")]),
+    act: notes(L(lang, "Mostrar el plan anual en el inicio", "Show the annual plan on the home screen")),
+    decline: notes(L(lang, "Agregar un carrusel: las pruebas mostraron que nadie lo ve", "Add a carousel: tests showed nobody sees it")),
+  }),
+};
+
+const impactWriteup: DocTemplate = {
+  kind: "impact_writeup", name: "Reporte de impacto del diseño", category: "Diseño", icon: <TrendingUp size={18} />,
+  description: "Lo que el diseño logró después de lanzarse: el problema, qué cambió, las métricas antes y después, la evidencia y lo que aprendimos.",
+  purpose: "Para mostrar con datos lo que el diseño aportó",
+  question: "¿Qué cambió para los usuarios y para el negocio gracias a este diseño?",
+  instructions: ["Espera a tener datos reales después del lanzamiento", "Compara contra la línea base, con el mismo periodo", "Separa lo que causó el diseño de lo que pudo influir además", "Incluye lo que no funcionó: también es un resultado"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "project", label: "Proyecto" }, { id: "launched", label: "Fecha de lanzamiento", date: "one" }, { id: "period", label: "Periodo medido" }] },
+    { id: "problem", type: "text", title: "El problema", span: 6, rows: 3 },
+    { id: "change", type: "text", title: "Qué cambiamos", span: 6, rows: 3 },
+    { id: "metrics", type: "entries", title: "Métricas antes y después", span: 12, nameLabel: "Métrica", bodyLabel: "Antes → después, y de dónde sale el dato", addLabel: "Agregar métrica" },
+    { id: "qualitative", type: "list", title: "Lo que dicen los usuarios", span: 6 },
+    { id: "caveats", type: "list", title: "Qué más pudo influir", span: 6 },
+    { id: "evidence", type: "links", title: "Evidencia", span: 12 },
+    { id: "learned", type: "list", title: "Qué aprendimos", span: 6 },
+    { id: "next", type: "list", title: "Siguientes pasos", span: 6 },
+  ],
+  example: (lang) => ({
+    problem: L(lang, "Cerrar caja tomaba 35 minutos y generaba 40% de los tickets de soporte.", "Closing the register took 35 minutes and caused 40% of support tickets."),
+    change: L(lang, "Cierre guiado en 3 pasos con conteo automático de ventas con tarjeta.", "A guided 3-step closing with card sales counted automatically."),
+    metrics: entries([L(lang, "Tiempo de cierre", "Closing time"), L(lang, "35 min → 9 min (mediana, registro de la app, 30 días)", "35 min → 9 min (median, app log, 30 days)")], [L(lang, "Tickets sobre el cierre", "Closing-related tickets"), L(lang, "40% → 12% del total (mesa de ayuda)", "40% → 12% of all tickets (help desk)")]),
+    caveats: [L(lang, "En el mismo mes se capacitó a 20 tiendas", "20 stores were trained the same month")],
+  }),
+};
+
+export const DOC_TEMPLATES: DocTemplate[] = [blueprint, problemFraming, heartMetrics, productContext, protoPersona, personaCanvas, personaProfile, journey, affinity, empathyMap, stakeholderMap, scamper, crazyEights, cognitiveMap, userFlow, serviceBlueprint, jtbd, interviews, aeiou, observation, timeStudy, diaryStudy, script, results, heuristic, accessibleSessions,
+  prototypeShare, critiqueBrief, qualityBar, a11yReview, sameness, handoffSpec, dsChange, dsRules,
+  prototypeBrief, selfCritique, uxDebt, reviewDeck, stakeholderFeedback, impactWriteup];
 export const docTemplate = (kind: string) => DOC_TEMPLATES.find((d) => d.kind === kind);
 export const DOC_ICON = Compass;
 export type { DocData };
