@@ -1,9 +1,10 @@
-import { BookOpenCheck, Timer, Brain, Lightbulb, PenTool, Briefcase, ClipboardList, Compass, Eye, FileText, Gauge, Heart, LayoutGrid, Map, MessagesSquare, Network, NotebookPen, Route, ScanSearch, UserRound, UsersRound, Workflow } from "lucide-react";
+import { Activity, Bug, Crosshair, FileCode2, FlaskConical, ListTodo, ScanEye, TrendingUp, Vote, Accessibility, BadgeCheck, BookMarked, Fingerprint, History, MessageSquareQuote, PackageCheck, PersonStanding, Presentation, BookOpenCheck, Timer, Brain, Lightbulb, PenTool, Briefcase, ClipboardList, Compass, Eye, FileText, Gauge, Heart, LayoutGrid, Map, MessagesSquare, Network, NotebookPen, Route, ScanSearch, UserRound, UsersRound, Workflow } from "lucide-react";
 import type { DocCategory, DocData, DocTemplate, Entry, Note, RowGroup } from "./types";
 import type { Lang } from "../lib/i18n";
 import { uid } from "../lib/hooks";
 import { P_COLORS } from "./Affinity";
 import { defaultLists, emptyTimeStudy, type TimeStudyData } from "./timeStudyModel";
+import type { LinkItem } from "./linkEmbed";
 
 const L = (lang: Lang, es: string, en: string) => (lang === "en" ? en : es);
 const notes = (...xs: string[]): Note[] => xs.map((text) => ({ id: uid(), text }));
@@ -17,6 +18,7 @@ export const DOC_CATEGORIES: { id: DocCategory; blurb: string }[] = [
   { id: "Mapas y síntesis", blurb: "Convierte lo que aprendiste en algo que el equipo entienda" },
   { id: "Campo y entrevistas", blurb: "Guías y formatos para observar y entrevistar" },
   { id: "Evaluación", blurb: "Mide qué tan bien funciona tu diseño" },
+  { id: "Diseño", blurb: "Revisa, critica, comparte y entrega el diseño con un mismo estándar" },
 ];
 
 // ───────────────────────────────────────── Planeación
@@ -728,7 +730,539 @@ const heuristic: DocTemplate = {
   },
 };
 
-export const DOC_TEMPLATES: DocTemplate[] = [blueprint, protoPersona, personaCanvas, personaProfile, journey, affinity, empathyMap, stakeholderMap, scamper, crazyEights, cognitiveMap, userFlow, serviceBlueprint, jtbd, interviews, aeiou, observation, timeStudy, diaryStudy, script, results, heuristic];
+// ───────────────────────────────────────── Design
+/** Yes / No checklist groups: [group title, rows][], both already in the document's language. */
+const checks = (groups: [string, string[]][]): RowGroup[] => groups.map(([title, labels]) => ({ id: uid(), title, rows: rows(labels, "yesno") }));
+const link = (url: string, title: string, note = ""): LinkItem => ({ id: uid(), url, title, note });
+
+const SHARE_CHECKS = (lang: Lang) => checks(lang === "en" ? [
+  ["Access", ["Anyone with the link can open it (no access request)", "Comments are on or off on purpose", "The link opens the right page or starting frame", "Nothing private or confidential is visible"]],
+  ["Content", ["No lorem ipsum or placeholder text left", "Real or realistic data", "Images and icons load", "Screens marked as work in progress where they are"]],
+  ["Experience", ["Every hotspot leads somewhere (no dead ends)", "It opens at the device size it was designed for", "Tested once in an incognito window", "It says what to look at, and what is not ready"]],
+] : [
+  ["Acceso", ["Cualquiera con el link puede abrirlo (sin pedir acceso)", "Los comentarios están activados o desactivados a propósito", "El link abre la página o el frame inicial correcto", "No se ve nada privado o confidencial"]],
+  ["Contenido", ["No queda lorem ipsum ni texto de relleno", "Datos reales o realistas", "Las imágenes e íconos cargan", "Las pantallas en progreso están marcadas"]],
+  ["Experiencia", ["Cada zona clicable lleva a algún lado (sin callejones sin salida)", "Abre en el tamaño de dispositivo para el que se diseñó", "Se probó una vez en una ventana de incógnito", "Dice qué revisar y qué no está listo"]],
+]);
+
+const prototypeShare: DocTemplate = {
+  kind: "prototype_share", name: "Prototipos compartidos", category: "Diseño", icon: <Presentation size={18} />,
+  description: "Reúne los links de Figma y Claude con su vista previa en vivo, y revisa cada prototipo antes de compartirlo.",
+  purpose: "Para que quien abra el prototipo vea lo que tiene que ver, sin sorpresas",
+  question: "¿Qué prototipos vas a compartir, con quién, y están listos para verse?",
+  instructions: [
+    "Pega el link de Figma (diseño, prototipo o FigJam), de un sitio de Figma Make o de Claude",
+    "Para ver un artifact de Claude en vivo, publícalo y pega su código para insertar (Get embed code)",
+    "Si un link no se puede mostrar, sube una captura como vista previa",
+    "Revisa la lista antes de mandar el link",
+  ],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "audience", label: "Para quién", placeholder: "Ej.: Stakeholders de producto" }, { id: "goal", label: "Qué deben revisar" }, { id: "date", label: "Fecha", date: "one" }] },
+    { id: "links", type: "links", title: "Prototipos", prompt: "Figma, FigJam, Figma Make o artifacts de Claude. Cada link muestra su vista previa.", span: 12 },
+    { id: "check", type: "rowgroups", title: "Revisión antes de compartir", span: 12 },
+    { id: "not_ready", type: "list", title: "Lo que todavía no está listo", span: 6 },
+    { id: "asks", type: "list", title: "Preguntas para quien lo revise", span: 6 },
+  ],
+  init: (lang) => ({ check: SHARE_CHECKS(lang) }),
+  example: (lang) => ({
+    meta: { audience: L(lang, "Equipo de producto y ventas", "Product and sales team"), goal: L(lang, "El nuevo flujo de checkout", "The new checkout flow"), date: "" },
+    links: [link("https://www.figma.com/proto/…/Checkout", "Checkout v2", L(lang, "Empieza en Carrito y paga con tarjeta guardada.", "Start at Cart and pay with a saved card."))],
+    not_ready: [L(lang, "Los estados de error del pago", "Payment error states"), L(lang, "La versión de escritorio", "The desktop version")],
+    asks: [L(lang, "¿Se entiende cuánto vas a pagar antes de confirmar?", "Is it clear how much you will pay before you confirm?")],
+  }),
+};
+
+const QUALITY_BAR = (lang: Lang) => checks(lang === "en" ? [
+  ["Exploration", ["The problem and who it is for are written down", "At least three different directions", "Each direction says what it gives up"]],
+  ["Concept", ["The main flow works from start to finish", "It uses the design system's components and tokens", "Real content, not placeholder text", "The riskiest assumption has been tested with someone"]],
+  ["Ready for review", ["Every state is designed: empty, loading, error, success", "Text contrast meets WCAG AA", "Mobile and desktop are covered", "Copy is final or marked as draft"]],
+  ["Ready for development", ["Handoff spec is complete", "Interactions and motion are specified", "Edge cases and long content are covered", "Open questions are answered or have an owner"]],
+] : [
+  ["Exploración", ["El problema y para quién es están por escrito", "Al menos tres direcciones distintas", "Cada dirección dice a qué renuncia"]],
+  ["Concepto", ["El flujo principal funciona de principio a fin", "Usa los componentes y tokens del design system", "Contenido real, no texto de relleno", "El supuesto más riesgoso ya se probó con alguien"]],
+  ["Listo para revisión", ["Todos los estados están diseñados: vacío, cargando, error, éxito", "El contraste del texto cumple WCAG AA", "Móvil y escritorio están cubiertos", "Los textos son finales o están marcados como borrador"]],
+  ["Listo para desarrollo", ["La especificación de entrega está completa", "Las interacciones y animaciones están especificadas", "Los casos límite y textos largos están cubiertos", "Las preguntas abiertas tienen respuesta o responsable"]],
+]);
+
+const qualityBar: DocTemplate = {
+  kind: "design_quality_bar", name: "Estándar de calidad del diseño", category: "Diseño", icon: <BadgeCheck size={18} />,
+  description: "Qué tiene que cumplir un diseño en cada etapa, de la exploración a la entrega, para que el equipo juzgue con el mismo criterio.",
+  purpose: "Para que todos sepan qué se espera de un diseño en cada etapa",
+  question: "¿Qué tiene que cumplir este diseño para pasar a la siguiente etapa?",
+  instructions: ["Ajusta los criterios de cada etapa a tu equipo", "No pidas a una exploración lo mismo que a un diseño listo para desarrollo", "Marca Sí o No en cada criterio al revisar un diseño", "Agrega ejemplos que cumplen el estándar"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "product", label: "Producto o equipo" }, { id: "owner", label: "Responsable" }, { id: "date", label: "Fecha", date: "one" }] },
+    { id: "bar", type: "rowgroups", addGroups: true, title: "El estándar por etapa", prompt: "Agrega, quita o renombra etapas y criterios según tu proceso.", span: 12 },
+    { id: "never", type: "list", title: "Lo que nunca pasa a la siguiente etapa", span: 6 },
+    { id: "owners", type: "list", title: "Quién decide en cada etapa", span: 6 },
+    { id: "examples", type: "links", title: "Ejemplos que cumplen el estándar", span: 12 },
+  ],
+  init: (lang) => ({ bar: QUALITY_BAR(lang) }),
+  example: (lang) => ({
+    never: [L(lang, "Texto que no se puede leer por falta de contraste", "Text that can't be read for lack of contrast"), L(lang, "Un flujo sin estado de error", "A flow with no error state")],
+    owners: [L(lang, "Exploración y concepto: el diseñador con su líder", "Exploration and concept: the designer with their lead"), L(lang, "Listo para desarrollo: diseño y desarrollo juntos", "Ready for development: design and engineering together")],
+  }),
+};
+
+const A11Y_CHECKS = (lang: Lang) => checks(lang === "en" ? [
+  ["Color and contrast", ["Body text has at least 4.5:1 contrast", "Large text and icons have at least 3:1", "Color is never the only way to show meaning", "Focus and selected states are visible"]],
+  ["Text and typography", ["Body text is 16 px or larger", "The layout holds with text at 200%", "Headings follow a logical order", "Links say where they go"]],
+  ["Targets and layout", ["Touch targets are at least 24 × 24 px (44 recommended)", "It works in portrait and landscape", "Nothing needs a precise gesture without an alternative"]],
+  ["Keyboard and focus", ["The focus order follows the visual order", "Every action can be done with the keyboard", "Dialogs trap and return focus"]],
+  ["Screen readers", ["Images have alt text written down", "Icon buttons have a name", "Form fields have visible labels", "Status messages are announced"]],
+  ["Motion and time", ["Motion respects reduce motion", "Nothing flashes more than 3 times a second", "Time limits can be extended"]],
+  ["Forms and errors", ["Errors say what went wrong and how to fix it", "Required fields are marked in text, not only color", "Input is not lost after an error"]],
+] : [
+  ["Color y contraste", ["El texto tiene contraste de al menos 4.5:1", "El texto grande y los íconos tienen al menos 3:1", "El color nunca es la única forma de comunicar algo", "Los estados de foco y selección se ven"]],
+  ["Texto y tipografía", ["El texto principal es de 16 px o más", "El diseño aguanta el texto al 200%", "Los encabezados siguen un orden lógico", "Los links dicen a dónde llevan"]],
+  ["Áreas táctiles y diseño", ["Las áreas táctiles miden al menos 24 × 24 px (44 recomendado)", "Funciona en vertical y horizontal", "Nada exige un gesto preciso sin alternativa"]],
+  ["Teclado y foco", ["El orden del foco sigue el orden visual", "Todas las acciones se pueden hacer con teclado", "Los diálogos atrapan y devuelven el foco"]],
+  ["Lectores de pantalla", ["Las imágenes tienen texto alternativo escrito", "Los botones de ícono tienen nombre", "Los campos tienen etiquetas visibles", "Los mensajes de estado se anuncian"]],
+  ["Movimiento y tiempo", ["Las animaciones respetan reducir movimiento", "Nada parpadea más de 3 veces por segundo", "Los límites de tiempo se pueden ampliar"]],
+  ["Formularios y errores", ["Los errores dicen qué pasó y cómo corregirlo", "Los campos obligatorios se marcan con texto, no solo con color", "No se pierde lo escrito después de un error"]],
+]);
+
+const a11yReview: DocTemplate = {
+  kind: "accessibility_review", name: "Revisión de accesibilidad del diseño", category: "Diseño", icon: <Accessibility size={18} />,
+  description: "Revisión WCAG 2.2 AA en la etapa de diseño: contraste, texto, áreas táctiles, foco, lectores de pantalla, movimiento y formularios.",
+  purpose: "Para encontrar barreras de accesibilidad antes de que lleguen a código",
+  question: "¿Quién no podría usar este diseño, y qué hay que cambiar?",
+  instructions: ["Revisa una pantalla o flujo a la vez", "Marca Sí o No en cada punto; los que no aplican, déjalos vacíos", "Registra cada problema con su criterio WCAG y cómo resolverlo", "Lo que solo se puede comprobar en código, anótalo al final"],
+  credit: "Basado en las WCAG 2.2, nivel AA (W3C)",
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "screen", label: "Pantalla o flujo revisado" }, { id: "reviewer", label: "Revisor(a)" }, { id: "date", label: "Fecha", date: "one" }] },
+    { id: "designs", type: "links", title: "Diseños revisados", span: 12 },
+    { id: "checks", type: "rowgroups", title: "Puntos de revisión", span: 12 },
+    { id: "issues", type: "entries", title: "Problemas encontrados", span: 12, nameLabel: "Problema y dónde ocurre", bodyLabel: "Criterio WCAG, severidad y cómo resolverlo", addLabel: "Agregar problema" },
+    { id: "in_code", type: "list", title: "Por comprobar en código", span: 12 },
+  ],
+  init: (lang) => ({ checks: A11Y_CHECKS(lang) }),
+  example: (lang) => ({
+    issues: entries([L(lang, "Botón gris claro en Pagar", "Light grey Pay button"), L(lang, "1.4.3 Contraste (mínimo) · Alta · Contraste 2.8:1. Usar el color primario oscuro.", "1.4.3 Contrast (minimum) · High · 2.8:1 contrast. Use the dark primary color.")]),
+    in_code: [L(lang, "Que el error de la tarjeta se anuncie al lector de pantalla", "That the card error is announced to screen readers")],
+  }),
+};
+
+const SAMENESS_CHECKS = (lang: Lang) => checks(lang === "en" ? [
+  ["Defaults left as they came", ["The tool's or library's default typeface", "The default palette or a stock gradient", "Hero with a centered title and two buttons", "A grid of three identical cards", "Stock icons or illustrations not adapted", "Components with the library's default style", "Generic copy (\"Welcome to…\", \"Get started\")", "The same layout as the main competitor"]],
+] : [
+  ["Valores por defecto sin cambiar", ["La tipografía por defecto de la herramienta o librería", "La paleta por defecto o un degradado genérico", "Hero con título centrado y dos botones", "Una cuadrícula de tres tarjetas iguales", "Íconos o ilustraciones de stock sin adaptar", "Componentes con el estilo por defecto de la librería", "Textos genéricos (\"Bienvenido a…\", \"Empieza ahora\")", "El mismo layout que el competidor principal"]],
+]);
+
+const sameness: DocTemplate = {
+  kind: "sameness_check", name: "Revisión de diseño genérico", category: "Diseño", icon: <Fingerprint size={18} />,
+  description: "Encuentra los valores por defecto que hacen que un diseño se vea como cualquier otro, y decide qué lo hace propio.",
+  purpose: "Para que el diseño se reconozca como tuyo y no como una plantilla",
+  question: "¿Qué partes de este diseño podrían ser de cualquier otro producto?",
+  instructions: ["Pon el diseño junto a dos o tres competidores", "Marca Sí en cada valor por defecto que siga sin cambiar", "Por cada uno, anota por qué se siente genérico y qué lo haría propio", "No todo tiene que cambiar: cambia lo que la gente ve primero"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "product", label: "Producto o pantalla" }, { id: "reviewer", label: "Revisor(a)" }, { id: "date", label: "Fecha", date: "one" }] },
+    { id: "designs", type: "links", title: "Diseño revisado", span: 12 },
+    { id: "checks", type: "rowgroups", addGroups: true, title: "Valores por defecto", span: 12 },
+    { id: "found", type: "entries", title: "Lo genérico que encontramos", span: 12, nameLabel: "Qué es genérico", bodyLabel: "Por qué se siente genérico y qué lo haría propio", addLabel: "Agregar hallazgo" },
+    { id: "ours", type: "list", title: "Lo que hace este diseño nuestro", span: 6 },
+    { id: "compared", type: "list", title: "Competidores y referencias comparados", span: 6 },
+  ],
+  init: (lang) => ({ checks: SAMENESS_CHECKS(lang) }),
+  example: (lang) => ({
+    found: entries([L(lang, "Hero con degradado morado", "Purple gradient hero"), L(lang, "Lo usan tres de los cinco competidores. Usar la foto de producto real y el verde de la marca.", "Three of five competitors use it. Use the real product photo and the brand green.")]),
+    ours: [L(lang, "La voz cercana de los textos", "The warm voice of the copy"), L(lang, "Fotos reales de las tiendas", "Real photos of the stores")],
+    compared: ["Competidor A", "Competidor B"],
+  }),
+};
+
+const critiqueBrief: DocTemplate = {
+  kind: "critique_brief", name: "Brief de sesión de crítica", category: "Diseño", icon: <MessageSquareQuote size={18} />,
+  description: "Prepara una crítica de diseño alrededor de una sola pregunta, y convierte las notas de la sesión en acciones.",
+  purpose: "Para que una crítica responda lo que necesitas y no se vuelva una lista de gustos",
+  question: "¿Qué pregunta necesitas que esta crítica responda?",
+  instructions: ["Escribe una sola pregunta: es lo que la sesión debe responder", "Comparte el contexto y lo que ya está decidido antes de mostrar el diseño", "Pide comentarios sobre el objetivo, no sobre gustos", "Al final, acuerden acciones con responsable"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "presenter", label: "Presenta" }, { id: "facilitator", label: "Facilita" }, { id: "date", label: "Fecha", date: "one" }] },
+    { id: "question", type: "text", title: "La pregunta", prompt: "Una sola pregunta que quieres que la crítica responda.", span: 12, rows: 2 },
+    { id: "designs", type: "links", title: "Qué vamos a ver", span: 12 },
+    { id: "context", type: "text", title: "Contexto", prompt: "Problema, usuario, restricciones y en qué etapa está el diseño.", span: 6, rows: 4 },
+    { id: "out_of_scope", type: "list", title: "Ya decidido o fuera de alcance", span: 6 },
+    { id: "feedback", type: "entries", title: "Notas de la sesión", span: 12, nameLabel: "Quién y sobre qué parte", bodyLabel: "Comentario", addLabel: "Agregar nota" },
+    { id: "actions", type: "entries", title: "Acciones acordadas", span: 12, nameLabel: "Acción", bodyLabel: "Responsable, fecha y la nota de la que sale", addLabel: "Agregar acción" },
+  ],
+  example: (lang) => ({
+    question: L(lang, "¿Se entiende en 5 segundos cuál es el siguiente paso después de pagar?", "Is the next step after paying clear within 5 seconds?"),
+    context: L(lang, "El 30% de los usuarios abandona después del pago sin activar su cuenta. Es un concepto, no un diseño final.", "30% of users leave after paying without activating their account. This is a concept, not a final design."),
+    out_of_scope: [L(lang, "La paleta de colores", "The color palette"), L(lang, "Los métodos de pago", "Payment methods")],
+    feedback: entries([L(lang, "Luis · pantalla de confirmación", "Luis · confirmation screen"), L(lang, "El botón de activar compite con el de descargar recibo.", "The activate button competes with the download receipt button.")]),
+    actions: entries([L(lang, "Un solo botón principal en confirmación", "One primary button on confirmation"), L(lang, "Ana · viernes · nota de Luis", "Ana · Friday · Luis's note")]),
+  }),
+};
+
+const ACCESSIBLE_SESSION_CHECKS = (lang: Lang) => checks(lang === "en" ? [
+  ["Recruiting and consent", ["Recruited through disability organizations or communities", "Consent form in an accessible format (screen reader, large print, easy read)", "Asked which assistive technology and settings each person uses", "Compensation reflects any extra time"]],
+  ["Before the session", ["The prototype was tested with that assistive technology", "The session tool works with screen readers and keyboard", "Captions or an interpreter are booked if needed", "Extra time and breaks are planned"]],
+  ["During the session", ["The participant uses their own device and settings", "Tasks are read aloud and also given in writing", "We ask before helping", "We note the assistive technology for every barrier"]],
+  ["After", ["Recordings and notes are stored without identifying disability publicly", "Findings are shared back with participants who asked for them"]],
+] : [
+  ["Reclutamiento y consentimiento", ["Se reclutó con organizaciones o comunidades de personas con discapacidad", "El consentimiento está en formato accesible (lector de pantalla, letra grande, lectura fácil)", "Se preguntó qué tecnología de asistencia y ajustes usa cada persona", "El pago contempla el tiempo extra"]],
+  ["Antes de la sesión", ["Se probó el prototipo con esa tecnología de asistencia", "La herramienta de la sesión funciona con lector de pantalla y teclado", "Hay subtítulos o intérprete si hace falta", "Se planearon tiempo extra y descansos"]],
+  ["Durante la sesión", ["La persona usa su propio dispositivo y ajustes", "Las tareas se leen en voz alta y también se dan por escrito", "Preguntamos antes de ayudar", "Anotamos la tecnología de asistencia en cada barrera"]],
+  ["Después", ["Grabaciones y notas se guardan sin exponer la discapacidad de nadie", "Se comparten los hallazgos con quien lo pidió"]],
+]);
+
+const accessibleSessions: DocTemplate = {
+  kind: "accessible_sessions", name: "Sesiones de prueba accesibles", category: "Evaluación", icon: <PersonStanding size={18} />,
+  description: "Prepara y registra pruebas de usabilidad con personas con discapacidad: participantes, ajustes, lista de preparación y barreras encontradas.",
+  purpose: "Para probar con las personas que más barreras encuentran, con respeto y sin improvisar",
+  question: "¿Qué barreras encuentran las personas que usan tecnología de asistencia?",
+  instructions: ["Pregunta a cada persona qué necesita; no lo supongas", "Prueba el prototipo con su tecnología de asistencia antes de la sesión", "Deja que use su propio dispositivo y ajustes", "Registra cada barrera junto con la tecnología con la que ocurrió"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "study", label: "Estudio o producto" }, { id: "dates", label: "Fechas", date: "many" }, { id: "moderator", label: "Moderador(a)" }] },
+    { id: "participants", type: "entries", title: "Participantes", span: 12, nameLabel: "Participante y tecnología de asistencia", bodyLabel: "Necesidades, ajustes acordados y cómo prefiere comunicarse", addLabel: "Agregar participante" },
+    { id: "prep", type: "rowgroups", title: "Lista de preparación", span: 12 },
+    { id: "barriers", type: "entries", title: "Barreras encontradas", span: 12, nameLabel: "Participante · tarea", bodyLabel: "Qué pasó, dónde y con qué tecnología", addLabel: "Agregar barrera" },
+    { id: "findings", type: "list", title: "Hallazgos de accesibilidad", span: 12 },
+  ],
+  init: (lang) => ({ prep: ACCESSIBLE_SESSION_CHECKS(lang) }),
+  example: (lang) => ({
+    participants: entries([L(lang, "P1 · VoiceOver en iPhone", "P1 · VoiceOver on iPhone"), L(lang, "Ciega desde nacimiento. Prefiere instrucciones por voz; sesión de 75 min con un descanso.", "Blind since birth. Prefers spoken instructions; 75 min session with one break.")]),
+    barriers: entries([L(lang, "P1 · Pagar", "P1 · Pay"), L(lang, "VoiceOver lee \"botón\" en el ícono de tarjeta, sin nombre. No pudo elegir la tarjeta guardada.", "VoiceOver reads \"button\" on the card icon, with no name. Couldn't pick the saved card.")]),
+  }),
+};
+
+const HANDOFF_STATES = (lang: Lang) => checks([[L(lang, "Estados cubiertos", "States covered"), lang === "en"
+  ? ["Default", "Hover", "Focus", "Pressed", "Disabled", "Loading", "Empty", "Error", "Success", "Offline", "Long content and long names"]
+  : ["Normal", "Hover", "Foco", "Presionado", "Deshabilitado", "Cargando", "Vacío", "Error", "Éxito", "Sin conexión", "Contenido y nombres largos"]]]);
+
+const handoffSpec: DocTemplate = {
+  kind: "handoff_spec", name: "Especificación de entrega a desarrollo", category: "Diseño", icon: <PackageCheck size={18} />,
+  description: "Todo lo que desarrollo necesita para construir el diseño sin adivinar: pantallas, estados, interacciones, tokens, accesibilidad y casos límite.",
+  purpose: "Para que nada se quede a la imaginación de quien lo construye",
+  question: "¿Qué necesita saber desarrollo para construir esto tal como se diseñó?",
+  instructions: ["Liga los archivos de diseño exactos que se van a construir", "Describe cada pantalla o componente: layout, espaciado, tokens y comportamiento responsivo", "Marca cada estado que ya está diseñado", "Revisen juntos las preguntas abiertas antes de empezar"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 2, fields: [{ id: "feature", label: "Funcionalidad" }, { id: "designer", label: "Diseño" }, { id: "developer", label: "Desarrollo" }, { id: "date", label: "Fecha de entrega", date: "one" }] },
+    { id: "files", type: "links", title: "Archivos de diseño", span: 12 },
+    { id: "screens", type: "entries", title: "Pantallas y componentes", span: 12, nameLabel: "Pantalla o componente", bodyLabel: "Layout, espaciado, tokens y comportamiento responsivo", addLabel: "Agregar pantalla" },
+    { id: "states", type: "rowgroups", title: "Estados", span: 12 },
+    { id: "interactions", type: "entries", title: "Interacciones y animaciones", span: 12, nameLabel: "Interacción", bodyLabel: "Disparador, duración, curva y qué pasa si se interrumpe", addLabel: "Agregar interacción" },
+    { id: "tokens", type: "list", title: "Tokens usados", span: 6 },
+    { id: "a11y", type: "list", title: "Notas de accesibilidad", prompt: "Orden del foco, etiquetas y anuncios para lectores de pantalla.", span: 6 },
+    { id: "edge_cases", type: "list", title: "Casos límite", span: 6 },
+    { id: "open", type: "list", title: "Preguntas abiertas", span: 6 },
+  ],
+  init: (lang) => ({ states: HANDOFF_STATES(lang) }),
+  example: (lang) => ({
+    meta: { feature: L(lang, "Guardar tarjeta en el checkout", "Save card at checkout"), designer: "", developer: "", date: "" },
+    screens: entries([L(lang, "Formulario de tarjeta", "Card form"), L(lang, "Columna de 480 px en escritorio, ancho completo en móvil. Espaciado space-4 entre campos. Botón primario fijo abajo en móvil.", "480 px column on desktop, full width on mobile. space-4 between fields. Primary button pinned to the bottom on mobile.")]),
+    interactions: entries([L(lang, "Guardar tarjeta", "Save card"), L(lang, "Al tocar Guardar: el botón muestra un spinner, 200 ms ease-out; si falla, vuelve al estado normal y muestra el error arriba.", "On Save: the button shows a spinner, 200 ms ease-out; on failure it returns to normal and shows the error above.")]),
+    tokens: ["color.primary.600", "space.4", "radius.md"],
+    a11y: [L(lang, "El error se anuncia con aria-live", "The error is announced with aria-live")],
+    edge_cases: [L(lang, "Nombre en la tarjeta de más de 40 caracteres", "Cardholder name over 40 characters")],
+    open: [L(lang, "¿Se guarda la tarjeta si el pago falla?", "Is the card saved if the payment fails?")],
+  }),
+};
+
+const DS_MIGRATION = (lang: Lang) => checks([[L(lang, "Migración", "Migration"), lang === "en"
+  ? ["Figma library updated and published", "Code component updated", "Documentation updated", "Teams that use it were told", "The old version is marked as deprecated", "Existing usages migrated"]
+  : ["Librería de Figma actualizada y publicada", "Componente en código actualizado", "Documentación actualizada", "Se avisó a los equipos que lo usan", "La versión anterior está marcada como obsoleta", "Usos existentes migrados"]]]);
+
+const dsChange: DocTemplate = {
+  kind: "ds_change_record", name: "Registro de cambio del design system", category: "Diseño", icon: <History size={18} />,
+  description: "Un cambio al design system: qué cambió, por qué, qué afecta, qué rompe y cómo se migra.",
+  purpose: "Para que cada cambio al sistema quede explicado y nadie se entere tarde",
+  question: "¿Qué cambia en el design system, por qué, y a quién afecta?",
+  instructions: ["Un registro por cambio", "Explica por qué, no solo qué", "Liga el antes y el después", "Marca cada paso de la migración cuando quede hecho"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "component", label: "Componente o token" }, { id: "change", label: "Tipo de cambio", placeholder: "Nuevo, modificado, obsoleto o eliminado" }, { id: "version", label: "Versión" }, { id: "date", label: "Fecha", date: "one" }, { id: "author", label: "Autor(a)" }, { id: "approver", label: "Aprobó" }] },
+    { id: "what", type: "text", title: "Qué cambió", span: 6, rows: 4 },
+    { id: "why", type: "text", title: "Por qué", span: 6, rows: 4 },
+    { id: "before_after", type: "links", title: "Antes y después", span: 12 },
+    { id: "affected", type: "list", title: "Pantallas y componentes afectados", span: 6 },
+    { id: "breaking", type: "list", title: "Cambios que rompen algo", span: 6 },
+    { id: "migration", type: "rowgroups", title: "Plan de migración", span: 12 },
+  ],
+  init: (lang) => ({ migration: DS_MIGRATION(lang) }),
+  example: (lang) => ({
+    meta: { component: "Button", change: L(lang, "Modificado", "Changed"), version: "3.2.0", date: "", author: "", approver: "" },
+    what: L(lang, "El botón secundario pasa de borde gris a borde del color primario.", "The secondary button moves from a grey border to a primary-colored border."),
+    why: L(lang, "El borde gris tenía contraste 1.9:1 contra el fondo y no se reconocía como botón.", "The grey border had 1.9:1 contrast against the background and didn't read as a button."),
+    affected: [L(lang, "Diálogos de confirmación", "Confirmation dialogs"), L(lang, "Barra de filtros", "Filter bar")],
+    breaking: [L(lang, "Ninguno: mismo tamaño y mismas propiedades", "None: same size and same props")],
+  }),
+};
+
+const dsRules: DocTemplate = {
+  kind: "ds_rules", name: "Reglas del design system para IA", category: "Diseño", icon: <BookMarked size={18} />,
+  description: "Las reglas de tu design system escritas para que Claude u otra IA diseñe y programe con ellas: principios, tokens, componentes, siempre y nunca.",
+  purpose: "Para que lo que genere la IA se vea y se comporte como tu producto",
+  question: "¿Qué tiene que saber una IA para diseñar con tu sistema sin inventar?",
+  instructions: ["Escribe reglas concretas, no adjetivos", "Da el nombre exacto de cada token y cuándo usarlo", "Por cada componente: cuándo usarlo y cuándo no", "Descárgalo como Markdown y agrégalo a tu proyecto (por ejemplo, CLAUDE.md o un skill)"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "system", label: "Design system" }, { id: "version", label: "Versión" }, { id: "source", label: "Link a la librería o al código" }] },
+    { id: "principles", type: "list", title: "Principios", span: 12, numbered: true },
+    { id: "color", type: "entries", title: "Color", span: 6, nameLabel: "Token", bodyLabel: "Valor y cuándo usarlo", addLabel: "Agregar token" },
+    { id: "type", type: "entries", title: "Tipografía", span: 6, nameLabel: "Estilo", bodyLabel: "Fuente, tamaño, peso y cuándo usarlo", addLabel: "Agregar estilo" },
+    { id: "spacing", type: "entries", title: "Espaciado, radios y sombras", span: 12, nameLabel: "Token", bodyLabel: "Valor y cuándo usarlo", addLabel: "Agregar token" },
+    { id: "components", type: "entries", title: "Componentes", span: 12, nameLabel: "Componente", bodyLabel: "Cuándo usarlo, variantes y reglas", addLabel: "Agregar componente" },
+    { id: "always", type: "list", title: "Siempre", span: 6 },
+    { id: "never", type: "list", title: "Nunca", span: 6 },
+    { id: "voice", type: "text", title: "Voz y tono", span: 12, rows: 3 },
+  ],
+  example: (lang) => ({
+    principles: [L(lang, "Claridad antes que decoración", "Clarity before decoration"), L(lang, "Una acción principal por pantalla", "One primary action per screen")],
+    color: entries(["color.primary.600", L(lang, "#1F5EFF · botones principales y links. Nunca para texto largo.", "#1F5EFF · primary buttons and links. Never for long text.")]),
+    type: entries(["heading.lg", L(lang, "Inter 28/34, 700 · títulos de página", "Inter 28/34, 700 · page titles")]),
+    spacing: entries(["space.4", L(lang, "16 px · entre campos de un formulario", "16 px · between form fields")]),
+    components: entries(["Button", L(lang, "Primario: una sola vez por pantalla. Secundario: acciones alternas. Nunca dos primarios juntos.", "Primary: once per screen. Secondary: alternative actions. Never two primaries side by side.")]),
+    always: [L(lang, "Usar tokens, nunca valores sueltos", "Use tokens, never raw values")],
+    never: [L(lang, "Degradados", "Gradients"), L(lang, "Texto gris sobre fondo de color", "Grey text on colored backgrounds")],
+    voice: L(lang, "Cercana y directa. Frases cortas. Tuteamos.", "Warm and direct. Short sentences. Second person."),
+  }),
+};
+
+// ───────────────────────────────────────── Planning: framing, HEART, product context
+const problemFraming: DocTemplate = {
+  kind: "problem_framing", name: "Brief de definición del problema", category: "Planeación", icon: <Crosshair size={18} />,
+  description: "Una página que define el problema antes de buscar soluciones: para quién, qué pasa hoy, por qué importa, qué no sabemos y cómo sabremos que se resolvió.",
+  purpose: "Para que todo el equipo resuelva el mismo problema",
+  question: "¿Qué problema estamos resolviendo, para quién y por qué ahora?",
+  instructions: ["Escribe el problema sin mencionar una solución", "Respalda cada afirmación con evidencia o márcala como supuesto", "Termina con una pregunta “¿Cómo podríamos…?”", "Compártelo y pide que lo corrijan antes de diseñar"],
+  sections: [
+    { id: "statement", type: "text", title: "El problema en una frase", prompt: "[Usuario] necesita [necesidad] porque [razón], pero hoy [obstáculo].", span: 12, rows: 2 },
+    { id: "who", type: "list", title: "Para quién", span: 6 },
+    { id: "today", type: "list", title: "Qué pasa hoy", prompt: "Cómo lo resuelven hoy y qué les cuesta.", span: 6 },
+    { id: "evidence", type: "list", title: "Evidencia", prompt: "Datos, citas, tickets o estudios que muestran el problema.", span: 6 },
+    { id: "assumptions", type: "list", title: "Supuestos", prompt: "Lo que creemos pero no hemos comprobado.", span: 6 },
+    { id: "why_now", type: "text", title: "Por qué importa ahora", span: 6, rows: 3 },
+    { id: "constraints", type: "list", title: "Restricciones", span: 6 },
+    { id: "out_of_scope", type: "list", title: "Fuera de alcance", span: 6 },
+    { id: "success", type: "list", title: "Cómo sabremos que se resolvió", span: 6 },
+    { id: "hmw", type: "list", title: "¿Cómo podríamos…?", span: 12 },
+  ],
+  example: (lang) => ({
+    statement: L(lang, "Los gerentes de tienda necesitan cuadrar la caja en menos de 10 minutos porque cierran solos, pero hoy les toma 35 y cometen errores.", "Store managers need to balance the register in under 10 minutes because they close alone, but today it takes 35 and they make mistakes."),
+    who: [L(lang, "Gerentes de tienda pequeña que cierran solos", "Small-store managers who close alone")],
+    today: [L(lang, "Cuentan a mano y pasan los totales a una hoja de cálculo", "They count by hand and copy totals into a spreadsheet")],
+    evidence: [L(lang, "40% de los tickets de soporte de noviembre son sobre el cierre", "40% of November support tickets are about closing")],
+    assumptions: [L(lang, "El error viene de pasar los totales a mano", "The errors come from copying totals by hand")],
+    success: [L(lang, "Cierre en menos de 10 minutos para el 80% de las tiendas", "Closing under 10 minutes for 80% of stores")],
+    hmw: [L(lang, "¿Cómo podríamos hacer que la caja se cuadre sola al cerrar?", "How might we make the register balance itself at closing?")],
+  }),
+};
+
+const HEART = (lang: Lang): RowGroup[] => (lang === "en"
+  ? [["H", "Happiness"], ["E", "Engagement"], ["A", "Adoption"], ["R", "Retention"], ["T", "Task success"]]
+  : [["H", "Felicidad (Happiness)"], ["E", "Participación (Engagement)"], ["A", "Adopción (Adoption)"], ["R", "Retención (Retention)"], ["T", "Éxito en la tarea (Task success)"]]
+).map(([letter, title]) => ({ id: uid(), letter, title, rows: rows(lang === "en"
+  ? ["Goal: what do we want to happen?", "Signal: what user behavior or attitude shows it?", "Metric: how do we count it?", "Target and time frame", "Source: where does the data come from?"]
+  : ["Objetivo: ¿qué queremos que pase?", "Señal: ¿qué comportamiento o actitud lo muestra?", "Métrica: ¿cómo lo contamos?", "Meta y plazo", "Fuente: ¿de dónde sale el dato?"]) }));
+
+const heartMetrics: DocTemplate = {
+  kind: "heart_metrics", name: "Plan de métricas HEART", category: "Planeación", icon: <Activity size={18} />,
+  description: "Acuerda cómo medir el éxito con el marco HEART de Google: Felicidad, Participación, Adopción, Retención y Éxito en la tarea, cada una de objetivo a señal a métrica.",
+  purpose: "Para acordar qué es el éxito antes de diseñar, y medirlo igual después",
+  question: "¿Cómo sabremos que el diseño funcionó?",
+  instructions: ["Elige solo las dimensiones que importan para este proyecto; deja las demás vacías", "Ve en orden: objetivo, luego señal, luego métrica", "Pon una meta con plazo a cada métrica", "Revisa que cada dato se pueda medir hoy o anota qué falta"],
+  credit: "Marco HEART de Kerry Rodden, Hilary Hutchinson y Xin Fu (Google)",
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "product", label: "Producto o funcionalidad" }, { id: "owner", label: "Responsable" }, { id: "review", label: "Fecha de revisión", date: "one" }] },
+    { id: "heart", type: "rowgroups", title: "Objetivos, señales y métricas", span: 12 },
+    { id: "baseline", type: "list", title: "Línea base actual", prompt: "Dónde están hoy las métricas, para comparar después.", span: 6 },
+    { id: "gaps", type: "list", title: "Lo que todavía no podemos medir", span: 6 },
+  ],
+  init: (lang) => ({ heart: HEART(lang) }),
+  example: (lang) => ({
+    heart: (() => {
+      const g = HEART(lang);
+      g[4].rows[0].answer = L(lang, "Cerrar caja sin ayuda", "Close the register without help");
+      g[4].rows[1].answer = L(lang, "Cierres completados sin llamar a soporte", "Closings completed without calling support");
+      g[4].rows[2].answer = L(lang, "% de cierres sin ticket de soporte en 24 h", "% of closings with no support ticket within 24 h");
+      g[4].rows[3].answer = L(lang, "90% en 3 meses", "90% within 3 months");
+      return g;
+    })(),
+    baseline: [L(lang, "62% de cierres sin ticket", "62% of closings without a ticket")],
+    gaps: [L(lang, "No registramos cuánto tarda cada cierre", "We don't log how long each closing takes")],
+  }),
+};
+
+const productContext: DocTemplate = {
+  kind: "product_context", name: "Archivo de contexto del producto", category: "Planeación", icon: <FileCode2 size={18} />,
+  description: "Lo esencial del producto en un solo lugar: qué es, para quién, cómo funciona, palabras propias, restricciones y links. Para el equipo y para darle contexto a una IA.",
+  purpose: "Para que cualquier persona o IA entienda el producto sin preguntar lo mismo cada vez",
+  question: "¿Qué necesita saber alguien nuevo para trabajar en este producto?",
+  instructions: ["Escribe para alguien que no conoce el producto", "Usa las palabras que usan tus usuarios", "Mantenlo corto: liga a los documentos largos en vez de copiarlos", "Descárgalo como Markdown y agrégalo a tu proyecto (por ejemplo, CLAUDE.md) para darle contexto a una IA"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "product", label: "Producto" }, { id: "owner", label: "Responsable" }, { id: "updated", label: "Última revisión", date: "one" }] },
+    { id: "what", type: "text", title: "Qué es", prompt: "El producto en dos o tres frases.", span: 12, rows: 3 },
+    { id: "users", type: "entries", title: "Usuarios principales", span: 12, nameLabel: "Tipo de usuario", bodyLabel: "Qué necesita, cuándo usa el producto y qué le importa", addLabel: "Agregar usuario" },
+    { id: "jobs", type: "list", title: "Lo que la gente viene a hacer", span: 6 },
+    { id: "flows", type: "list", title: "Flujos principales", span: 6 },
+    { id: "glossary", type: "entries", title: "Glosario", span: 12, nameLabel: "Término", bodyLabel: "Qué significa aquí", addLabel: "Agregar término" },
+    { id: "constraints", type: "list", title: "Restricciones", prompt: "Técnicas, legales, de marca o de negocio.", span: 6 },
+    { id: "metrics", type: "list", title: "Métricas que importan", span: 6 },
+    { id: "links", type: "links", title: "Links clave", span: 12 },
+  ],
+  example: (lang) => ({
+    what: L(lang, "App de punto de venta para tiendas pequeñas: registra ventas, controla inventario y cuadra la caja al cerrar.", "Point-of-sale app for small stores: logs sales, tracks stock and balances the register at closing."),
+    users: entries([L(lang, "Gerente de tienda", "Store manager"), L(lang, "Abre y cierra la tienda, a menudo solo. Le importa terminar rápido y sin errores.", "Opens and closes the store, often alone. Cares about finishing fast and without errors.")]),
+    glossary: entries([L(lang, "Corte", "Cut-off"), L(lang, "El cierre de caja del día, con su reporte.", "The day's register closing, with its report.")]),
+  }),
+};
+
+// ───────────────────────────────────────── Design: brief, self-critique, debt, review, feedback, impact
+const prototypeBrief: DocTemplate = {
+  kind: "prototype_brief", name: "Brief del prototipo", category: "Diseño", icon: <FlaskConical size={18} />,
+  description: "Para qué es el prototipo antes de hacerlo: la pregunta que responde, para quién, qué tan fiel, qué incluye y qué no.",
+  purpose: "Para construir solo lo necesario para responder una pregunta",
+  question: "¿Qué pregunta tiene que responder este prototipo?",
+  instructions: ["Empieza por la pregunta, no por las pantallas", "Elige la fidelidad más baja que la responda", "Escribe qué no incluye para no construir de más", "Al terminar, liga el prototipo y anota qué se aprendió"],
+  sections: [
+    { id: "question", type: "text", title: "La pregunta que responde", span: 12, rows: 2 },
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "audience", label: "Quién lo va a usar", placeholder: "Participantes, stakeholders, desarrollo…" }, { id: "fidelity", label: "Fidelidad", placeholder: "Papel, wireframe, alta fidelidad, código" }, { id: "tool", label: "Herramienta", placeholder: "Figma, Figma Make, Claude…" }, { id: "owner", label: "Responsable" }, { id: "due", label: "Fecha", date: "one" }] },
+    { id: "in_scope", type: "list", title: "Qué incluye", span: 6 },
+    { id: "out_of_scope", type: "list", title: "Qué no incluye", span: 6 },
+    { id: "success", type: "list", title: "Qué nos diría que funciona", span: 6 },
+    { id: "risks", type: "list", title: "Supuestos que pone a prueba", span: 6 },
+    { id: "links", type: "links", title: "El prototipo", span: 12 },
+    { id: "learned", type: "list", title: "Qué aprendimos", span: 12 },
+  ],
+  example: (lang) => ({
+    question: L(lang, "¿La gente encuentra cómo pagar con una tarjeta guardada sin ayuda?", "Can people find how to pay with a saved card without help?"),
+    meta: { audience: L(lang, "6 clientes frecuentes", "6 frequent customers"), fidelity: L(lang, "Alta fidelidad, solo el checkout", "High fidelity, checkout only"), tool: "Figma", owner: "", due: "" },
+    in_scope: [L(lang, "Carrito, pago y confirmación", "Cart, payment and confirmation")],
+    out_of_scope: [L(lang, "Registro e inicio de sesión", "Sign-up and sign-in")],
+    success: [L(lang, "5 de 6 pagan con la tarjeta guardada en menos de un minuto", "5 of 6 pay with the saved card in under a minute")],
+  }),
+};
+
+const SELF_CRITIQUE = (lang: Lang) => checks(lang === "en" ? [
+  ["The problem", ["I can say in one sentence what problem this solves", "It solves that problem and not a different one", "I know what I'm giving up with this direction"]],
+  ["The design", ["The most important thing on each screen is obvious in 5 seconds", "There's one primary action per screen", "Every state is designed: empty, loading, error", "It uses the design system or says why not", "It works with real content and long text"]],
+  ["The people", ["Someone new can complete the main task without help", "It's accessible: contrast, focus, labels", "I'd be comfortable defending it in front of a user"]],
+] : [
+  ["El problema", ["Puedo decir en una frase qué problema resuelve", "Resuelve ese problema y no otro", "Sé a qué renuncio con esta dirección"]],
+  ["El diseño", ["Lo más importante de cada pantalla se ve en 5 segundos", "Hay una sola acción principal por pantalla", "Todos los estados están diseñados: vacío, cargando, error", "Usa el design system o dice por qué no", "Funciona con contenido real y textos largos"]],
+  ["Las personas", ["Alguien nuevo puede completar la tarea principal sin ayuda", "Es accesible: contraste, foco, etiquetas", "Me sentiría cómodo defendiéndolo frente a un usuario"]],
+]);
+
+const selfCritique: DocTemplate = {
+  kind: "self_critique", name: "Autocrítica del diseño", category: "Diseño", icon: <ScanEye size={18} />,
+  description: "Revisa tu propio diseño con preguntas honestas antes de mostrarlo: qué funciona, qué no y qué vas a cambiar.",
+  purpose: "Para llegar a la crítica con los problemas obvios ya resueltos",
+  question: "Si alguien más hubiera hecho este diseño, ¿qué le dirías?",
+  instructions: ["Deja pasar un rato antes de revisarlo", "Contesta Sí o No con honestidad; un No es información, no un fracaso", "Anota lo más débil del diseño, aunque no sepas cómo arreglarlo", "Decide qué cambias ahora y qué llevas como pregunta a la crítica"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "design", label: "Diseño revisado" }, { id: "stage", label: "Etapa", placeholder: "Exploración, concepto, listo para revisión…" }, { id: "date", label: "Fecha", date: "one" }] },
+    { id: "designs", type: "links", title: "Diseño revisado", span: 12 },
+    { id: "checks", type: "rowgroups", addGroups: true, title: "Preguntas", span: 12 },
+    { id: "strongest", type: "list", title: "Lo más fuerte", span: 6 },
+    { id: "weakest", type: "list", title: "Lo más débil", span: 6 },
+    { id: "fix_now", type: "list", title: "Lo que cambio ahora", span: 6 },
+    { id: "ask", type: "list", title: "Lo que llevo como pregunta a la crítica", span: 6 },
+  ],
+  init: (lang) => ({ checks: SELF_CRITIQUE(lang) }),
+  example: (lang) => ({
+    strongest: [L(lang, "El resumen del pedido se entiende de un vistazo", "The order summary reads at a glance")],
+    weakest: [L(lang, "El estado de error del pago es solo un texto rojo", "The payment error state is just red text")],
+    fix_now: [L(lang, "Diseñar el error con qué pasó y qué hacer", "Design the error with what happened and what to do")],
+    ask: [L(lang, "¿Mostrar la tarjeta guardada abierta o cerrada?", "Show the saved card expanded or collapsed?")],
+  }),
+};
+
+const uxDebt: DocTemplate = {
+  kind: "ux_debt", name: "Registro de deuda de UX", category: "Diseño", icon: <Bug size={18} />,
+  description: "Los problemas pequeños de experiencia que se ven pero nunca se priorizan: dónde están, a quién afectan, cuánto cuesta arreglarlos y su estado.",
+  purpose: "Para que los problemas pequeños no se pierdan y se arreglen de a poco",
+  question: "¿Qué problemas de experiencia conocemos y todavía no arreglamos?",
+  instructions: ["Un problema por entrada, con dónde ocurre", "Anota impacto (alto, medio, bajo) y esfuerzo para arreglarlo", "Prioriza lo de alto impacto y poco esfuerzo", "Cuando entre a desarrollo, conviértelo en ticket y anota su número"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "product", label: "Producto o área" }, { id: "owner", label: "Responsable" }, { id: "review", label: "Próxima revisión", date: "one" }] },
+    { id: "debt", type: "entries", title: "Deuda registrada", span: 12, nameLabel: "Problema y dónde ocurre", bodyLabel: "A quién afecta, impacto, esfuerzo, estado y ticket", addLabel: "Agregar problema" },
+    { id: "quick_wins", type: "list", title: "Arreglos rápidos (alto impacto, poco esfuerzo)", span: 6 },
+    { id: "fixed", type: "list", title: "Arreglado", span: 6 },
+  ],
+  example: (lang) => ({
+    debt: entries(
+      [L(lang, "El buscador no encuentra productos con acento", "Search doesn't find products with accents"), L(lang, "Todos los usuarios · Impacto alto · Esfuerzo bajo · Pendiente", "All users · High impact · Low effort · Open")],
+      [L(lang, "Fechas en formato distinto en reportes y pedidos", "Different date formats in reports and orders"), L(lang, "Gerentes · Impacto medio · Esfuerzo bajo · Ticket #142", "Managers · Medium impact · Low effort · Ticket #142")],
+    ),
+    quick_wins: [L(lang, "Buscador sin distinguir acentos", "Accent-insensitive search")],
+  }),
+};
+
+const reviewDeck: DocTemplate = {
+  kind: "design_review_deck", name: "Revisión de diseño para decidir", category: "Diseño", icon: <Vote size={18} />,
+  description: "Lleva un diseño a revisión para obtener una decisión: qué decidir, las opciones con sus pros y contras, tu recomendación y lo que se decidió.",
+  purpose: "Para que una revisión termine con una decisión y no solo con comentarios",
+  question: "¿Qué decisión necesitas que tomen, y quién la toma?",
+  instructions: ["Empieza por la decisión que necesitas, en una frase", "Muestra dos o tres opciones reales, cada una con lo que gana y lo que cuesta", "Da tu recomendación y por qué", "Anota la decisión, quién la tomó y cuándo"],
+  sections: [
+    { id: "decision", type: "text", title: "La decisión que necesitamos", span: 12, rows: 2 },
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "decider", label: "Quién decide" }, { id: "by", label: "Fecha límite", date: "one" }, { id: "presenter", label: "Presenta" }] },
+    { id: "context", type: "text", title: "Contexto", prompt: "El problema, lo que aprendimos y por qué hay que decidir ahora.", span: 12, rows: 4 },
+    { id: "options", type: "entries", title: "Opciones", span: 12, nameLabel: "Opción", bodyLabel: "Qué gana, qué cuesta y qué riesgo tiene", addLabel: "Agregar opción" },
+    { id: "designs", type: "links", title: "Diseños", span: 12 },
+    { id: "recommendation", type: "text", title: "Recomendación", span: 12, rows: 3 },
+    { id: "outcome", type: "fields", title: "Decisión", span: 12, cols: 3, fields: [{ id: "chosen", label: "Qué se decidió" }, { id: "who", label: "Quién decidió" }, { id: "when", label: "Cuándo", date: "one" }] },
+    { id: "next", type: "list", title: "Siguientes pasos", span: 12 },
+  ],
+  example: (lang) => ({
+    decision: L(lang, "¿Lanzamos el checkout en una sola página o en tres pasos?", "Do we launch the checkout as one page or three steps?"),
+    options: entries(
+      [L(lang, "Una página", "One page"), L(lang, "Más rápido en pruebas (−20 s). Cuesta rehacer la validación. Riesgo: se ve largo en móvil.", "Faster in tests (−20 s). Costs rebuilding validation. Risk: looks long on mobile.")],
+      [L(lang, "Tres pasos", "Three steps"), L(lang, "Reusa lo que hay. Cuesta más abandono en el paso 2.", "Reuses what exists. Costs more drop-off at step 2.")],
+    ),
+    recommendation: L(lang, "Una página: 5 de 6 participantes terminaron más rápido y nadie se perdió.", "One page: 5 of 6 participants finished faster and nobody got lost."),
+  }),
+};
+
+const stakeholderFeedback: DocTemplate = {
+  kind: "stakeholder_feedback", name: "Registro de comentarios de stakeholders", category: "Diseño", icon: <ListTodo size={18} />,
+  description: "Junta los comentarios de stakeholders en un solo lugar y ordénalos: qué haremos, qué consideraremos, qué queda para después y qué no.",
+  purpose: "Para responder a cada comentario con una decisión y no perder ninguno",
+  question: "¿Qué nos pidieron, y qué vamos a hacer con cada cosa?",
+  instructions: ["Registra cada comentario con quién lo dio y cuándo", "Escribe lo que dijo, no tu interpretación", "Ordénalo en una de las cuatro columnas", "Responde a quien lo dio con lo que decidiste"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "project", label: "Proyecto o diseño" }, { id: "round", label: "Ronda de revisión" }, { id: "dates", label: "Fechas", date: "many" }] },
+    { id: "log", type: "entries", title: "Comentarios", span: 12, nameLabel: "Quién, cuándo y sobre qué parte", bodyLabel: "Lo que dijo, tal cual", addLabel: "Agregar comentario" },
+    { id: "act", type: "notes", color: "green", title: "Lo haremos", span: 6 },
+    { id: "consider", type: "notes", color: "blue", title: "Lo consideraremos", span: 6 },
+    { id: "later", type: "notes", color: "yellow", title: "Para después", span: 6 },
+    { id: "decline", type: "notes", color: "pink", title: "No lo haremos (y por qué)", span: 6 },
+  ],
+  example: (lang) => ({
+    log: entries([L(lang, "Dirección comercial · 3 dic · pantalla de inicio", "Sales lead · Dec 3 · home screen"), L(lang, "\"Los clientes nuevos no saben que existe el plan anual\"", "\"New customers don't know the annual plan exists\"")]),
+    act: notes(L(lang, "Mostrar el plan anual en el inicio", "Show the annual plan on the home screen")),
+    decline: notes(L(lang, "Agregar un carrusel: las pruebas mostraron que nadie lo ve", "Add a carousel: tests showed nobody sees it")),
+  }),
+};
+
+const impactWriteup: DocTemplate = {
+  kind: "impact_writeup", name: "Reporte de impacto del diseño", category: "Diseño", icon: <TrendingUp size={18} />,
+  description: "Lo que el diseño logró después de lanzarse: el problema, qué cambió, las métricas antes y después, la evidencia y lo que aprendimos.",
+  purpose: "Para mostrar con datos lo que el diseño aportó",
+  question: "¿Qué cambió para los usuarios y para el negocio gracias a este diseño?",
+  instructions: ["Espera a tener datos reales después del lanzamiento", "Compara contra la línea base, con el mismo periodo", "Separa lo que causó el diseño de lo que pudo influir además", "Incluye lo que no funcionó: también es un resultado"],
+  sections: [
+    { id: "meta", type: "fields", span: 12, cols: 3, fields: [{ id: "project", label: "Proyecto" }, { id: "launched", label: "Fecha de lanzamiento", date: "one" }, { id: "period", label: "Periodo medido" }] },
+    { id: "problem", type: "text", title: "El problema", span: 6, rows: 3 },
+    { id: "change", type: "text", title: "Qué cambiamos", span: 6, rows: 3 },
+    { id: "metrics", type: "entries", title: "Métricas antes y después", span: 12, nameLabel: "Métrica", bodyLabel: "Antes → después, y de dónde sale el dato", addLabel: "Agregar métrica" },
+    { id: "qualitative", type: "list", title: "Lo que dicen los usuarios", span: 6 },
+    { id: "caveats", type: "list", title: "Qué más pudo influir", span: 6 },
+    { id: "evidence", type: "links", title: "Evidencia", span: 12 },
+    { id: "learned", type: "list", title: "Qué aprendimos", span: 6 },
+    { id: "next", type: "list", title: "Siguientes pasos", span: 6 },
+  ],
+  example: (lang) => ({
+    problem: L(lang, "Cerrar caja tomaba 35 minutos y generaba 40% de los tickets de soporte.", "Closing the register took 35 minutes and caused 40% of support tickets."),
+    change: L(lang, "Cierre guiado en 3 pasos con conteo automático de ventas con tarjeta.", "A guided 3-step closing with card sales counted automatically."),
+    metrics: entries([L(lang, "Tiempo de cierre", "Closing time"), L(lang, "35 min → 9 min (mediana, registro de la app, 30 días)", "35 min → 9 min (median, app log, 30 days)")], [L(lang, "Tickets sobre el cierre", "Closing-related tickets"), L(lang, "40% → 12% del total (mesa de ayuda)", "40% → 12% of all tickets (help desk)")]),
+    caveats: [L(lang, "En el mismo mes se capacitó a 20 tiendas", "20 stores were trained the same month")],
+  }),
+};
+
+export const DOC_TEMPLATES: DocTemplate[] = [blueprint, problemFraming, heartMetrics, productContext, protoPersona, personaCanvas, personaProfile, journey, affinity, empathyMap, stakeholderMap, scamper, crazyEights, cognitiveMap, userFlow, serviceBlueprint, jtbd, interviews, aeiou, observation, timeStudy, diaryStudy, script, results, heuristic, accessibleSessions,
+  prototypeShare, critiqueBrief, qualityBar, a11yReview, sameness, handoffSpec, dsChange, dsRules,
+  prototypeBrief, selfCritique, uxDebt, reviewDeck, stakeholderFeedback, impactWriteup];
 export const docTemplate = (kind: string) => DOC_TEMPLATES.find((d) => d.kind === kind);
 export const DOC_ICON = Compass;
 export type { DocData };

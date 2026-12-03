@@ -26,6 +26,12 @@ export const DOC_TEMPLATES = {
   aeiou: "aeiou", diary_study: "diary_study", contextual_inquiry: "observation", jtbd: "jtbd", affinity_map: "affinity",
   empathy_map: "empathy_map", persona: "persona_profile", journey_map: "journey_map", service_blueprint: "service_blueprint",
   cognitive_map: "cognitive_map", user_flow: "user_flow", stakeholder_map: "stakeholder_map", scamper: "scamper", crazy_eights: "crazy_eights", research_plan: "ux_blueprint",
+  accessible_sessions: "accessible_sessions", prototype_share: "prototype_share", critique_brief: "critique_brief",
+  design_quality_bar: "design_quality_bar", accessibility_review: "accessibility_review", sameness_check: "sameness_check",
+  handoff_spec: "handoff_spec", ds_change_record: "ds_change_record", ds_rules: "ds_rules",
+  problem_framing: "problem_framing", heart_metrics: "heart_metrics", product_context: "product_context",
+  prototype_brief: "prototype_brief", self_critique: "self_critique", ux_debt: "ux_debt",
+  design_review_deck: "design_review_deck", stakeholder_feedback: "stakeholder_feedback", impact_writeup: "impact_writeup",
 } as const;
 
 export const BLOCK_REFERENCE = `A study is an ordered array of blocks. Every block has:

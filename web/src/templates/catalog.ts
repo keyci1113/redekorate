@@ -9,6 +9,7 @@ export type Category =
   | "Generativa"
   | "Síntesis y mapeo"
   | "Métricas"
+  | "Diseño"
   | "Organización";
 
 export interface Template {
@@ -47,6 +48,7 @@ export const CATEGORIES: { id: Category; blurb: string }[] = [
   { id: "Generativa", get blurb() { return t("Descubre necesidades, contexto y motivaciones"); } },
   { id: "Síntesis y mapeo", get blurb() { return t("Convierte datos en entendimiento compartido"); } },
   { id: "Métricas", get blurb() { return t("Cuestionarios estandarizados y comparables"); } },
+  { id: "Diseño", get blurb() { return t("Revisa, critica, comparte y entrega el diseño con un mismo estándar"); } },
   { id: "Organización", get blurb() { return t("Planifica, recluta y comunica la investigación"); } },
 ];
 
@@ -133,6 +135,9 @@ export const TEMPLATES: Template[] = [
   { key: "time_study", doc: "time_study", get name() { return t("Estudio de tiempos"); }, category: "Usabilidad", phase: 2,
     get description() { return t("Observa la jornada real de las personas y registra cada actividad con su inicio, fin, categoría y herramienta. El resumen suma las horas por persona, actividad y herramienta, con estimaciones por semana."); },
     get when() { return t("Saber en qué se va el tiempo de trabajo y cuánto pasa en tu producto."); }, get duration() { return t("1–2 días por persona"); }, get participants() { return t("2–6 personas"); } },
+  { key: "accessible_sessions", doc: "accessible_sessions", get name() { return t("Sesiones de prueba accesibles"); }, category: "Usabilidad", phase: 5,
+    get description() { return t("Prepara y registra pruebas con personas con discapacidad: ajustes, preparación y barreras encontradas."); },
+    get when() { return t("Probar con personas que usan tecnología de asistencia."); }, get duration() { return t("60–90 min por sesión"); }, get participants() { return t("5–8"); } },
   { key: "heuristic_eval", doc: "heuristic_eval", get name() { return t("Evaluación heurística (Nielsen)"); }, category: "Usabilidad", phase: 5,
     get description() { return t("Checklist de las 10 heurísticas con severidad por hallazgo."); },
     get when() { return t("Auditoría experta rápida."); }, get duration() { return t("1–2 h"); }, get participants() { return t("3–5 evaluadores"); } },
@@ -301,7 +306,44 @@ export const TEMPLATES: Template[] = [
       b("thank_you"),
     ] },
 
+  // ── Design ───────────────────────────────────────────────────
+  { key: "prototype_share", doc: "prototype_share", get name() { return t("Prototipos compartidos"); }, category: "Diseño", phase: 5,
+    get description() { return t("Links de Figma y Claude con vista previa en vivo, y una revisión antes de compartir."); }, get when() { return t("Antes de mandar un prototipo a stakeholders o participantes."); }, get duration() { return t("10–15 min"); }, get participants() { return t("—"); } },
+  { key: "critique_brief", doc: "critique_brief", get name() { return t("Brief de sesión de crítica"); }, category: "Diseño", phase: 5,
+    get description() { return t("Una sola pregunta, el contexto, las notas de la sesión y las acciones acordadas."); }, get when() { return t("Antes y durante una crítica de diseño."); }, get duration() { return t("30–60 min"); }, get participants() { return t("Equipo"); } },
+  { key: "design_quality_bar", doc: "design_quality_bar", get name() { return t("Estándar de calidad del diseño"); }, category: "Diseño", phase: 5,
+    get description() { return t("Qué debe cumplir un diseño en cada etapa, de la exploración a la entrega."); }, get when() { return t("Para acordar el criterio del equipo y revisar cada diseño con él."); }, get duration() { return t("Taller"); }, get participants() { return t("Equipo"); } },
+  { key: "accessibility_review", doc: "accessibility_review", get name() { return t("Revisión de accesibilidad del diseño"); }, category: "Diseño", phase: 5,
+    get description() { return t("Checklist WCAG 2.2 AA para diseños, con problemas, criterio y solución."); }, get when() { return t("Antes de pasar un diseño a desarrollo."); }, get duration() { return t("30–60 min por flujo"); }, get participants() { return t("1–2 revisores"); } },
+  { key: "sameness_check", doc: "sameness_check", get name() { return t("Revisión de diseño genérico"); }, category: "Diseño", phase: 5,
+    get description() { return t("Encuentra los valores por defecto que hacen que el diseño se vea como cualquier otro."); }, get when() { return t("Cuando el diseño se siente como una plantilla."); }, get duration() { return t("30 min"); }, get participants() { return t("1–2 revisores"); } },
+  { key: "handoff_spec", doc: "handoff_spec", get name() { return t("Especificación de entrega a desarrollo"); }, category: "Diseño", phase: 5,
+    get description() { return t("Pantallas, estados, interacciones, tokens, accesibilidad y casos límite para desarrollo."); }, get when() { return t("Al entregar un diseño para construir."); }, get duration() { return t("1–2 h"); }, get participants() { return t("Diseño y desarrollo"); } },
+  { key: "ds_change_record", doc: "ds_change_record", get name() { return t("Registro de cambio del design system"); }, category: "Diseño", phase: 5,
+    get description() { return t("Qué cambió en el sistema, por qué, qué afecta y cómo se migra."); }, get when() { return t("Con cada cambio a un componente o token."); }, get duration() { return t("15 min"); }, get participants() { return t("—"); } },
+  { key: "ds_rules", doc: "ds_rules", get name() { return t("Reglas del design system para IA"); }, category: "Diseño", phase: 5,
+    get description() { return t("Principios, tokens, componentes, siempre y nunca, listos para descargar como Markdown para Claude."); }, get when() { return t("Antes de diseñar o programar con IA."); }, get duration() { return t("1–2 h"); }, get participants() { return t("—"); } },
+
+  { key: "prototype_brief", doc: "prototype_brief", get name() { return t("Brief del prototipo"); }, category: "Diseño", phase: 5,
+    get description() { return t("La pregunta que responde el prototipo, su fidelidad y su alcance."); }, get when() { return t("Antes de construir un prototipo."); }, get duration() { return t("15 min"); }, get participants() { return t("—"); } },
+  { key: "self_critique", doc: "self_critique", get name() { return t("Autocrítica del diseño"); }, category: "Diseño", phase: 5,
+    get description() { return t("Preguntas honestas sobre tu propio diseño antes de mostrarlo."); }, get when() { return t("Antes de una crítica o revisión."); }, get duration() { return t("15 min"); }, get participants() { return t("—"); } },
+  { key: "ux_debt", doc: "ux_debt", get name() { return t("Registro de deuda de UX"); }, category: "Diseño", phase: 5,
+    get description() { return t("Problemas pequeños de experiencia con impacto, esfuerzo y estado."); }, get when() { return t("Siempre que veas un problema que no se va a arreglar hoy."); }, get duration() { return t("—"); }, get participants() { return t("—"); } },
+  { key: "design_review_deck", doc: "design_review_deck", get name() { return t("Revisión de diseño para decidir"); }, category: "Diseño", phase: 5,
+    get description() { return t("La decisión, las opciones, tu recomendación y lo que se decidió."); }, get when() { return t("Cuando necesitas que alguien decida."); }, get duration() { return t("30–60 min"); }, get participants() { return t("Equipo"); } },
+  { key: "stakeholder_feedback", doc: "stakeholder_feedback", get name() { return t("Registro de comentarios de stakeholders"); }, category: "Diseño", phase: 5,
+    get description() { return t("Comentarios de stakeholders ordenados en haremos, consideraremos, después y no."); }, get when() { return t("Después de cada ronda de revisión."); }, get duration() { return t("—"); }, get participants() { return t("—"); } },
+  { key: "impact_writeup", doc: "impact_writeup", get name() { return t("Reporte de impacto del diseño"); }, category: "Diseño", phase: 5,
+    get description() { return t("Métricas antes y después, evidencia y aprendizajes de un diseño lanzado."); }, get when() { return t("Semanas después de lanzar."); }, get duration() { return t("1–2 h"); }, get participants() { return t("—"); } },
+
   // ── Organización ─────────────────────────────────────────────
+  { key: "problem_framing", doc: "problem_framing", get name() { return t("Brief de definición del problema"); }, category: "Organización", phase: 5,
+    get description() { return t("Una página con el problema, la evidencia, los supuestos y cómo sabremos que se resolvió."); }, get when() { return t("Antes de diseñar o investigar."); }, get duration() { return t("30–60 min"); }, get participants() { return t("Equipo"); } },
+  { key: "heart_metrics", doc: "heart_metrics", get name() { return t("Plan de métricas HEART"); }, category: "Organización", phase: 5,
+    get description() { return t("Objetivos, señales y métricas por dimensión: Felicidad, Participación, Adopción, Retención y Éxito en la tarea."); }, get when() { return t("Para acordar cómo se mide el éxito."); }, get duration() { return t("Taller"); }, get participants() { return t("Equipo"); } },
+  { key: "product_context", doc: "product_context", get name() { return t("Archivo de contexto del producto"); }, category: "Organización", phase: 5,
+    get description() { return t("Qué es el producto, sus usuarios, su vocabulario y sus restricciones, listo para darle contexto a una IA."); }, get when() { return t("Al empezar en un producto o al trabajar con IA."); }, get duration() { return t("1–2 h"); }, get participants() { return t("—"); } },
   { key: "research_plan", doc: "ux_blueprint", get name() { return t("Research Plan"); }, category: "Organización", phase: 6,
     get description() { return t("Objetivos, preguntas de investigación, hipótesis, metodología, reclutamiento y timeline."); },
     get when() { return t("Al iniciar cualquier investigación."); }, get duration() { return t("—"); }, get participants() { return t("—"); } },

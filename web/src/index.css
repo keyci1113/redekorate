@@ -52,7 +52,7 @@
   --color-family-generative: #C2259E;
   --color-family-synthesis: #0891B2;
   --color-family-metrics: #1F6FEB;
-  --color-family-org: #A16207;
+  --color-family-org: #A16207; --color-family-design: #7C3AED;
 
   /* Tickets: status and type chips, and priority marks. Each pair is a soft fill plus a text color that reaches 4.5:1 on it. */
   --color-tk-todo: #EEEDF2;      --color-tk-todo-ink: #4A4656;
@@ -118,7 +118,7 @@
       --color-family-generative: #F06CD2;
       --color-family-synthesis: #38BDD8;
       --color-family-metrics: #6AA5FF;
-      --color-family-org: #D9A441;
+      --color-family-org: #D9A441; --color-family-design: #A78BFA;
       --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 26px rgb(0 0 0 / 0.35);
   }
 }
@@ -158,7 +158,7 @@
   --color-family-generative: #F06CD2;
   --color-family-synthesis: #38BDD8;
   --color-family-metrics: #6AA5FF;
-  --color-family-org: #D9A441;
+  --color-family-org: #D9A441; --color-family-design: #A78BFA;
   --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 26px rgb(0 0 0 / 0.35);
 }
 
@@ -168,7 +168,7 @@
 .field-dark {
   --color-surface: #171920; --color-ink: #FCFCFD; --color-ink-2: #C7CBD4; --color-ink-3: #8B909E; --color-line: #343845; --color-line-2: #616678;
   --color-accent: #BF7DF5; --color-on-accent: #0E0F13; --color-warn: #FBBF24;
-  --color-family-usability: #FF8A4C; --color-family-ia: #34D399; --color-family-generative: #F06CD2; --color-family-synthesis: #38BDD8; --color-family-metrics: #6AA5FF; --color-family-org: #D9A441;
+  --color-family-usability: #FF8A4C; --color-family-ia: #34D399; --color-family-generative: #F06CD2; --color-family-synthesis: #38BDD8; --color-family-metrics: #6AA5FF; --color-family-org: #D9A441; --color-family-design: #A78BFA;
   background: #171920; color: var(--color-ink);
 }
 
@@ -212,7 +212,7 @@
     --color-family-generative: #C2259E;
     --color-family-synthesis: #0891B2;
     --color-family-metrics: #1F6FEB;
-    --color-family-org: #A16207;
+    --color-family-org: #A16207; --color-family-design: #7C3AED;
     --shadow-lift: 0 1px 2px rgb(22 25 31 / 0.05), 0 8px 24px rgb(22 25 31 / 0.08);
   }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

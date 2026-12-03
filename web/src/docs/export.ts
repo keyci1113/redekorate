@@ -8,6 +8,7 @@ import { taskRate, type UsabilityData } from "./UsabilityMatrix";
 import type { HeuristicData } from "./Heuristic";
 import { LANES, LANE_LABEL, linkLabel, liveLinks, type BlueprintData } from "./blueprintModel";
 import { heuristicCategories } from "./heuristics";
+import { linkLabel as urlLabel, type LinkItem } from "./linkEmbed";
 import { compare, logTable, normalize, summarize, type TimeStudyData } from "./timeStudyModel";
 
 type Block =
@@ -43,6 +44,7 @@ export function docBlocks(tpl: DocTemplate, title: string, data: DocData, lang: 
       case "bars": { const b = ((v as Bar[]) ?? []).filter((x) => x.label.trim()); if (b.length) blocks.push({ t: "kv", pairs: b.map((x) => [x.label, `${x.value}%`]) }); break; }
       case "gallery": { const g = ((v as { caption: string }[]) ?? []).map((x) => x.caption).filter(Boolean); if (g.length) blocks.push({ t: "list", items: g }); break; }
       case "image": break;
+      case "links": { const l = ((v as LinkItem[]) ?? []).filter((x) => x.url); if (l.length) blocks.push({ t: "list", items: l.map((x) => [urlLabel(x), x.url, x.note.trim()].filter(Boolean).join(" · ")) }); break; }
       case "sketch": { const idea = (v as { idea?: string } | undefined)?.idea?.trim(); if (idea) blocks.push({ t: "p", text: idea }); break; }
       case "rowgroups":
         for (const g of (v as RowGroup[]) ?? []) {

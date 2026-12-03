@@ -22,6 +22,7 @@ export type Section =
   | (S & { type: "sketch" })                               // one Crazy 8s panel; a template's sketch sections are drawn together as one folded sheet
   | (S & { type: "rowgroups"; addGroups?: boolean })        // grupos de filas: AEIOU, fases de observación
   | (S & { type: "entries"; nameLabel: string; bodyLabel: string; addLabel: string })
+  | (S & { type: "links" })                               // Figma / Claude / any links with a live preview (linkEmbed.ts)
   | (S & { type: "custom"; component: "journey" | "affinity" | "usability" | "heuristic" | "blueprint" | "timestudy" });
 
 export interface Note { id: string; text: string }
@@ -32,7 +33,7 @@ export interface Entry { id: string; name: string; body: string }
 /** A sketch panel: a drawing (strokes as SVG path data, see sketchModel.ts) or an uploaded photo of a paper sketch, and the idea in a few words. */
 export interface Sketch { idea?: string; image?: string; strokes?: string[] }
 
-export type DocCategory = "Planeación" | "Personas" | "Mapas y síntesis" | "Campo y entrevistas" | "Evaluación";
+export type DocCategory = "Planeación" | "Personas" | "Mapas y síntesis" | "Campo y entrevistas" | "Evaluación" | "Diseño";
 export type DocData = Record<string, unknown>;
 
 export interface DocTemplate {
