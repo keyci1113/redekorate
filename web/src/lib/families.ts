@@ -8,6 +8,7 @@ const FAMILY_COLOR: Record<Category, string> = {
   "Síntesis y mapeo": "var(--color-family-synthesis)",
   "Métricas": "var(--color-family-metrics)",
   "Organización": "var(--color-family-org)",
+  "Diseño": "var(--color-family-design)",
 };
 
 export const familyOf = (method: string): Category => templateByKey(method)?.category ?? "Generativa";

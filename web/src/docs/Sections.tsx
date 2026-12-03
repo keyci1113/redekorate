@@ -8,6 +8,8 @@ import { copy, uid } from "../lib/hooks";
 import { ImageDrop } from "../components/editing";
 import { DatesField } from "./DatesField";
 import { cx } from "../components/ui";
+import { LinksBody } from "./LinksSection";
+import type { LinkItem } from "./linkEmbed";
 
 // Contexto del documento: idioma del documento (no el de la interfaz) y modo lectura
 // `ex` = valores de ejemplo de la plantilla: nunca se guardan, solo se muestran como texto guía (placeholder).
@@ -91,6 +93,7 @@ export function SectionBody({ section, value, set }: { section: Section; value: 
     case "gallery": return <GalleryBody items={(value as { id: string; url: string; caption: string }[]) ?? []} set={set} />;
     case "rowgroups": return <RowGroupsBody groups={(value as RowGroup[]) ?? []} set={set} addGroups={section.addGroups} ex={(ex as RowGroup[]) ?? []} />;
     case "entries": return <EntriesBody entries={(value as Entry[]) ?? []} set={set} nameLabel={section.nameLabel} bodyLabel={section.bodyLabel} addLabel={section.addLabel} ex={(ex as Entry[]) ?? []} />;
+    case "links": return <LinksBody items={(value as LinkItem[]) ?? []} set={set} ex={(ex as LinkItem[]) ?? []} />;
     default: return null;
   }
 }

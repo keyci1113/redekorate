@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  AlignLeft, ArrowRight, Ban, BarChart3, Camera, CircleUserRound, Frown, GitBranch, Heart, Images, Lightbulb, List, ListChecks,
+  AlignLeft, ArrowRight, Link2, Ban, BarChart3, Camera, CircleUserRound, Frown, GitBranch, Heart, Images, Lightbulb, List, ListChecks,
   MapPin, Megaphone, MessageCircle, NotebookPen, Package, Search, Settings2, SlidersHorizontal, Smartphone, Smile, Sparkles,
   StickyNote, Table2, Tags, Target, UsersRound,
 } from "lucide-react";
@@ -35,7 +35,7 @@ const BY_TITLE: [RegExp, LucideIcon][] = [
 
 const BY_TYPE: Partial<Record<Section["type"], LucideIcon>> = {
   notes: StickyNote, list: List, text: AlignLeft, fields: CircleUserRound, chips: Tags, bars: BarChart3,
-  gallery: Images, image: Camera, entries: NotebookPen, rowgroups: Table2,
+  gallery: Images, image: Camera, entries: NotebookPen, rowgroups: Table2, links: Link2,
 };
 
 export function sectionIcon(section: Section): LucideIcon | undefined {
