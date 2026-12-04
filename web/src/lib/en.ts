@@ -4195,4 +4195,8 @@ export const EN: Record<string, string> = {
 "Métricas antes y después, evidencia y aprendizajes de un diseño lanzado.": "Before-and-after metrics, evidence and learnings from a launched design.",
 "Semanas después de lanzar.": "Weeks after launch.",
 "Semanas": "Weeks",
+"Imagen ampliada": "Enlarged image",
+"Ajustar a la pantalla": "Fit to screen",
+"Ampliar imagen": "Enlarge image",
+"Ampliar imagen: {a}": "Enlarge image: {a}",
 };
