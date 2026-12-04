@@ -15,6 +15,7 @@ import { BlockView, isWide } from "../blocks/Runner";
 import { validateStudy, type Issue } from "../blocks/validate";
 import { estimateMinutes } from "../blocks/review";
 import { Menu, MenuItem } from "../components/Menu";
+import { CloseStudyModal } from "../components/CloseStudyModal";
 import { BackLink, Button, ErrorNote, Field, Modal, Spinner, StatusBadge, cx } from "../components/ui";
 import { ColorPicker, ImageDrop, PaneHandle, Segmented, Toggle, useSortable } from "../components/editing";
 import { BRAND_COLORS, LOGO_SIZE, defaultConsent, brandStyle, logoHeight, voiceOn, type StudySettings } from "../lib/settings";
@@ -318,13 +319,7 @@ function Builder({ initial, project, onStudy }: { initial: Study; project: Proje
       <DesignModal open={designOpen} onClose={() => setDesignOpen(false)} settings={settings} onChange={setSettings} />
       <ChecklistModal open={checkOpen} onClose={() => setCheckOpen(false)} issues={issues} blocks={blocks}
         onGo={(id) => { pick(id); setPanel("content"); setCheckOpen(false); }} onPublish={() => (study.status === "live" ? publishChanges() : setStatus("live"))} errors={errorsCount} />
-      <Modal open={closeOpen} onClose={() => setCloseOpen(false)} title={t("¿Cerrar el estudio?")}>
-        <p className="text-sm text-ink-2">{t("Los participantes ya no podrán responder. Las respuestas que ya tienes se conservan, y puedes reabrirlo cuando quieras.")}</p>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setCloseOpen(false)}>{t("Cancelar")}</Button>
-          <Button variant="danger" icon={<Square size={13} />} onClick={async () => { await setStatus("closed"); setCloseOpen(false); }}>{t("Cerrar estudio")}</Button>
-        </div>
-      </Modal>
+      <CloseStudyModal study={study} open={closeOpen} onClose={() => setCloseOpen(false)} onClosed={onStudy} />
       <Modal open={shareOpen} onClose={() => setShareOpen(false)} title={t("Tu estudio está activo 🎉")}>
         <ShareLink url={studyUrl(study.public_slug)} label={t("Link del estudio")} />
         <p className="mt-3 text-sm text-ink-3">{t("Envía este link a tus participantes, no necesitan crear cuenta. Tip: agrega parámetros para identificar el origen, por ejemplo")} <code className="rounded bg-paper px-1">{t("?source=linkedin")}</code>.</p>
