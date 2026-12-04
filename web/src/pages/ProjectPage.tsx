@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { BarChart3, Copy, FlaskConical, MoreHorizontal, Pencil, PenLine, Plus, Trash2 } from "lucide-react";
+import { BarChart3, Copy, FlaskConical, MoreHorizontal, Pencil, PenLine, Plus, Square, Trash2 } from "lucide-react";
 import { canEdit as roleCanEdit, isOwner as roleIsOwner } from "../lib/roles";
 import { CommentsPanel } from "../components/CommentsPanel";
 import { OrgChip } from "./OrgsPage";
@@ -28,6 +28,7 @@ import { CATEGORY_ICON, FallbackIcon } from "../templates/icons";
 import { t } from "../lib/i18n";
 import { AccessNotice } from "../components/AccessNotice";
 import { Menu, MenuItem } from "../components/Menu";
+import { CloseStudyModal } from "../components/CloseStudyModal";
 import { categoryOf } from "../lib/projectCategories";
 export function ProjectPage() {
   const { id } = useParams();
@@ -164,6 +165,7 @@ export function ProjectPage() {
 function StudyRow({ s, first, canEdit, onChange }: { s: Study; first: boolean; canEdit: boolean; onChange: () => void }) {
   const nav = useNavigate();
   const tpl = templateByKey(s.method);
+  const [closeOpen, setCloseOpen] = useState(false);
   return (
     <div className={`group relative flex items-center gap-4 px-5 py-4 transition hover:bg-paper/50 ${first ? "" : "border-t border-line"}`}>
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-paper text-ink-2 ring-1 ring-line">
@@ -191,6 +193,7 @@ function StudyRow({ s, first, canEdit, onChange }: { s: Study; first: boolean; c
               const { study } = await api.post<{ study: Study }>(`/studies/${s.id}/duplicate`);
               nav(`/studies/${study.id}/edit`);
             }}><Copy size={14} aria-hidden /> {t("Duplicar")}</MenuItem>
+            {s.status === "live" && <MenuItem onSelect={() => { close(false); setCloseOpen(true); }}><Square size={13} aria-hidden /> {t("Cerrar estudio")}</MenuItem>}
             <MenuItem danger onSelect={async () => {
               close();
               if (!confirm(t("¿Eliminar \"{a}\" y todas sus respuestas?", { a: s.title }))) return;
@@ -199,6 +202,7 @@ function StudyRow({ s, first, canEdit, onChange }: { s: Study; first: boolean; c
           </>}
         </Menu>}
       </div>
+      {canEdit && <CloseStudyModal study={s} open={closeOpen} onClose={() => setCloseOpen(false)} onClosed={onChange} />}
     </div>
   );
 }

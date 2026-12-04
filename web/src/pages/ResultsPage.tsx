@@ -1,6 +1,6 @@
 import { Suspense, lazy, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ChevronDown, Download, Eye, EyeOff, ExternalLink, Link2, Lock, PenLine, Play, Plus, Trash2, Video } from "lucide-react";
+import { ChevronDown, Download, Eye, EyeOff, ExternalLink, Link2, Lock, PenLine, Play, Plus, Square, Trash2, Video } from "lucide-react";
 import { participantFields } from "../lib/participantFields";
 import { api } from "../lib/api";
 import { timeAgo, useLoad } from "../lib/hooks";
@@ -28,6 +28,7 @@ import { CommentsPanel } from "../components/CommentsPanel";
 import { t } from "../lib/i18n";
 import { AccessNotice } from "../components/AccessNotice";
 import { usePageProject } from "../lib/pageProject";
+import { CloseStudyModal } from "../components/CloseStudyModal";
 interface Recording { session_id: string; events: number; bytes: number; duration_ms: number }
 const RecordingPlayer = lazy(() => import("../components/RecordingPlayer"));
 interface Results { study: Study; sessions: Session[]; answers: Answer[]; insights: Insight[]; recordings?: Recording[]; role?: ProjectRole; tickets?: { number: number; title: string }[] }
@@ -38,6 +39,7 @@ export function ResultsPage() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState<TabId>(params.get("tab") === "insights" ? "insights" : "summary");
   const [layout, setLayout] = useResultsLayout();
+  const [closeOpen, setCloseOpen] = useState(false);
   const { data, error, loading, reload } = useLoad(() => api.get<Results>(`/studies/${id}/results`), [id]);
   const st = data?.study;
   useEffect(() => { if (st) rememberStudy({ id: st.id, title: st.title, method: st.method, project_id: st.project_id, where: "results" }); }, [st]);
@@ -68,6 +70,7 @@ export function ResultsPage() {
         </div>
         <div className="flex gap-2">
           {canEdit && <Link to={`/studies/${study.id}/edit`}><Button variant="ghost" icon={<PenLine size={15} />}>{t("Editar")}</Button></Link>}
+          {canEdit && study.status === "live" && <Button variant="ghost" icon={<Square size={13} aria-hidden />} onClick={() => setCloseOpen(true)}>{t("Cerrar estudio")}</Button>}
           <Button icon={<Download size={15} />} onClick={() => exportCsv(study, sessions, answers)} disabled={!sessions.length}>{t("CSV")}</Button>
           <ReportPdfButton title={study.title} load={async () => {
             const { project } = await api.get<{ project: Project }>(`/projects/${study.project_id}`).catch(() => ({ project: null as Project | null }));
@@ -77,6 +80,7 @@ export function ResultsPage() {
         </div>
       </div>
 
+      {canEdit && <CloseStudyModal study={study} open={closeOpen} onClose={() => setCloseOpen(false)} onClosed={reload} />}
       <AccessNotice role={data.role} className="mt-4 max-w-2xl" />
 
       {study.status === "live" && (
