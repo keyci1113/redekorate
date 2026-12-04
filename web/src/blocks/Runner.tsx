@@ -11,6 +11,7 @@ import { imageSize, imageStyle } from "./image";
 import { rankSlot, rankTarget } from "./ranking";
 import { SUS_ITEMS } from "./registry";
 import { cx } from "../components/ui";
+import { ImageZoom, ZoomableImage } from "../components/ImageZoom";
 import { uid } from "../lib/hooks";
 import { PrototypeTaskView } from "./PrototypeRunner";
 import { KanoRunner, kanoAnswered } from "./KanoViews";
@@ -79,7 +80,7 @@ export function BlockView({ block, value, onChange, onAdvance, preview, settings
     <div className="w-full">
       {big ? (
         <div className="text-center">
-          {block.image?.url && <img src={block.image.url} alt={block.image.alt ?? ""} style={imageStyle(block.image)} className={cx("mx-auto mb-8 rounded-xl object-contain", imageSize(block.image) === null && "max-h-56")} />}
+          {block.image?.url && <ZoomableImage src={block.image.url} alt={block.image.alt ?? ""} style={imageStyle(block.image)} className={cx("mb-8", imageSize(block.image) === null && "max-h-56")} />}
           <h1 className="display text-4xl leading-tight sm:text-5xl">{block.title}</h1>
           {block.description && <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed whitespace-pre-line text-ink-2">{block.description}</p>}
         </div>
@@ -90,7 +91,7 @@ export function BlockView({ block, value, onChange, onAdvance, preview, settings
           </h2>
           {/* On a task the description is the task itself, so it reads larger and darker than a question's note. */}
           {block.description && <p className={cx("mt-2 leading-relaxed whitespace-pre-line", block.type === "prototype_task" || block.type === "timed_task" ? "text-[17px] font-medium text-ink" : "text-[15px] text-ink-2")}>{block.description}</p>}
-          {block.image?.url && !ownImage && <img src={block.image.url} alt={block.image.alt ?? ""} style={imageStyle(block.image)} className={cx("mx-auto mt-5 block rounded-xl border border-line bg-surface object-contain", imageSize(block.image) === null && "max-h-96 w-full")} />}
+          {block.image?.url && !ownImage && <ZoomableImage src={block.image.url} alt={block.image.alt ?? ""} style={imageStyle(block.image)} className={cx("mt-5 border border-line bg-surface", imageSize(block.image) === null && "max-h-96")} />}
         </div>
       )}
 
@@ -546,12 +547,7 @@ function PreferenceView({ block, value, onChange, voice }: { block: PreferenceBl
             value={value.why ?? ""} onChange={(why) => onChange({ ...value, why })} />
         </div>
       )}
-      {zoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6" onClick={() => setZoom(null)}>
-          <img src={zoom.image} alt={zoom.label} className="max-h-full max-w-full rounded-lg bg-white object-contain" />
-          <button className="absolute top-4 right-4 rounded-full bg-white/90 p-2 text-[#16191F]" aria-label={t("Cerrar")}><X size={18} /></button>
-        </div>
-      )}
+      {zoom?.image && <ImageZoom src={zoom.image} alt={zoom.label} onClose={() => setZoom(null)} />}
     </div>
   );
 }
