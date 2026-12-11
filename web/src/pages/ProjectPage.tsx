@@ -28,8 +28,9 @@ import { CATEGORY_ICON, FallbackIcon } from "../templates/icons";
 import { t } from "../lib/i18n";
 import { AccessNotice } from "../components/AccessNotice";
 import { Menu, MenuItem } from "../components/Menu";
-import { CloseStudyModal } from "../components/CloseStudyModal";
 import { categoryOf } from "../lib/projectCategories";
+import { CloseStudyModal } from "../components/CloseStudyModal";
+import { ProjectBackupButton } from "../components/Backups";
 export function ProjectPage() {
   const { id } = useParams();
   const nav = useNavigate();
@@ -93,7 +94,8 @@ export function ProjectPage() {
           </div>
           {p.description && <Description text={p.description} />}
         </div>
-        {canEdit && <div className="flex shrink-0 gap-2">
+        {canEdit && <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {isOwner && <ProjectBackupButton projectId={p.id} />}
           <Button variant="ghost" icon={<Pencil size={15} />} onClick={() => setEditOpen(true)}>{t("Editar")}</Button>
           {research && <Button variant="primary" icon={<Plus size={16} />} onClick={() => nav(`/projects/${p.id}/new`)}>{t("Nuevo estudio")}</Button>}
         </div>}

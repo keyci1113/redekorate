@@ -57,6 +57,21 @@ export const api = {
     const res = await fetch(`/api/projects/${projectId}/files`, { method: "POST", credentials: "same-origin", headers: BASE_HEADERS(), body: fd });
     return handle<T>(res);
   },
+  /** Downloads a file the API sends as an attachment (a backup), keeping the server's file name. */
+  async download(url: string): Promise<void> {
+    const res = await send(`/api${url}`, { credentials: "same-origin", headers: BASE_HEADERS() });
+    if (!res.ok) await handle(res);
+    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "download";
+    const href = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement("a"), { href, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  },
+  /** Sends a file as the whole request body (a backup to restore). */
+  async sendFile<T>(url: string, file: File): Promise<T> {
+    const res = await send(`/api${url}`, { method: "POST", credentials: "same-origin", headers: { ...BASE_HEADERS(), "content-type": "application/gzip" }, body: file });
+    return handle<T>(res);
+  },
   async uploadPrototype(file: File): Promise<string> {
     const fd = new FormData();
     fd.append("file", file);
