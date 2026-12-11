@@ -11,8 +11,9 @@ import { ProjectForm } from "../components/ProjectForm";
 import { sharedLabel } from "../components/MembersPanel";
 import { templateByKey } from "../templates/catalog";
 import { useAuth } from "../lib/auth";
-import { categoryCounts, categoryLabel, categoryOf, filterByCategory, readCategory } from "../lib/projectCategories";
 import { SharedWithMe } from "../docs/SharedWithMe";
+import { RestoreProjectButton } from "../components/Backups";
+import { categoryCounts, categoryLabel, categoryOf, filterByCategory, readCategory } from "../lib/projectCategories";
 
 import { t } from "../lib/i18n";
 
@@ -174,7 +175,10 @@ export function ProjectsPage() {
             {projects.length > 0 && <> · {count(projects.length, "{a} proyecto", "{a} proyectos")} · {count(totals.studies, "{a} estudio", "{a} estudios")} · {count(totals.live, "{a} activo", "{a} activos")} · {count(totals.responses, "{a} respuesta", "{a} respuestas")}</>}
           </p>
         </div>
-        <Button variant="primary" icon={<Plus size={16} />} onClick={() => setOpen(true)}>{t("Nuevo proyecto")}</Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <RestoreProjectButton />
+          <Button variant="primary" icon={<Plus size={16} />} onClick={() => setOpen(true)}>{t("Nuevo proyecto")}</Button>
+        </div>
       </div>
 
       {(orgList.length > 0 || all.some((p) => p.organization_id)) && (

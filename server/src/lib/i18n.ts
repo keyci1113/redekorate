@@ -136,6 +136,12 @@ const EN: Record<string, string> = {
   "Este archivo contiene una página HTML o SVG con scripts y no se puede subir.": "This file contains an HTML or SVG page with scripts and can't be uploaded.",
   "El análisis antivirus detectó una amenaza en este archivo. No se guardó.": "The antivirus scan found a threat in this file. It was not saved.",
   "No se pudo revisar el archivo en este momento. Inténtalo de nuevo en unos minutos.": "The file could not be checked right now. Try again in a few minutes.",
+  "El archivo no es una copia de seguridad de redekorate": "This file is not a redekorate backup",
+  "La copia de seguridad es de una versión más nueva de redekorate": "This backup comes from a newer version of redekorate",
+  "La copia de seguridad es de una versión más nueva de redekorate: actualiza esta instancia antes de restaurarla": "This backup comes from a newer version of redekorate: update this instance before restoring it",
+  "Es una copia de toda la instancia: restáurala desde Usuarios": "This is a backup of the whole instance: restore it from Users",
+  "Es la copia de un proyecto: restáurala desde Proyectos": "This is a project backup: restore it from Projects",
+  "Elige un archivo de copia de seguridad": "Choose a backup file",
 };
 export function translate(msg: string, lang: string | undefined): string {
   if (lang !== "en") return msg;
